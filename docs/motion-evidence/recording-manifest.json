@@ -1,0 +1,2181 @@
+{
+  "generatedAt": "2026-12-01T09:12:08.708278+00:00",
+  "url": "http://127.0.0.1:8000/",
+  "fps": 24,
+  "canvas": [
+    960,
+    720
+  ],
+  "requested": [
+    "transform-front",
+    "transform-side",
+    "wave-front",
+    "wave-side",
+    "walk-front",
+    "walk-side",
+    "run-front",
+    "run-side",
+    "punch-front",
+    "punch-side"
+  ],
+  "status": "recorded_and_visually_reviewed",
+  "visualReview": "visual-review.json — reviewed contact sheets, keyframes and dense sequences; exact scope recorded separately.",
+  "clips": [
+    {
+      "name": "transform-front",
+      "filename": "transform-front.mp4",
+      "action": "transform",
+      "view": "front",
+      "status": "recorded",
+      "frames": 322,
+      "uniqueCanvasFrames": 299,
+      "fps": 24,
+      "duration": 13.416666666666666,
+      "initial": {
+        "inspect": {
+          "time": 0,
+          "action": "idle",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                -0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            }
+          },
+          "torsoAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "pelvisAngles": [
+            0,
+            0,
+            0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "camera": [
+          0,
+          2.535398287640553,
+          7.805310501874026
+        ],
+        "target": [
+          0,
+          1.95,
+          0
+        ]
+      },
+      "lastFrame": {
+        "frame": 321,
+        "time": 13.416666666666611,
+        "action": "idle",
+        "mode": "robot",
+        "progress": 0,
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "width": 960,
+        "height": 720
+      },
+      "schedule": [
+        {
+          "startFrame": 0,
+          "frames": 7,
+          "transformTarget": null,
+          "nominalSeconds": 0.3
+        },
+        {
+          "startFrame": 7,
+          "frames": 149,
+          "transformTarget": 1,
+          "nominalSeconds": 6.2
+        },
+        {
+          "startFrame": 156,
+          "frames": 10,
+          "transformTarget": null,
+          "nominalSeconds": 0.4
+        },
+        {
+          "startFrame": 166,
+          "frames": 148,
+          "transformTarget": 0,
+          "nominalSeconds": 6.2
+        },
+        {
+          "startFrame": 314,
+          "frames": 8,
+          "transformTarget": null,
+          "nominalSeconds": 0.3
+        }
+      ],
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 13.416667,
+        "decodedFrames": 322,
+        "faststart": true
+      },
+      "source": "production viewer.step(1/24,input) -> canvas.toDataURL(image/jpeg,.92) -> ffmpeg image2pipe",
+      "visualReview": "reviewed; see visual-review.json",
+      "contactSheet": "transform-front-contact.png"
+    },
+    {
+      "name": "transform-front-slow",
+      "filename": "transform-front-slow.mp4",
+      "status": "recorded",
+      "source": "transform-front.mp4",
+      "filter": "setpts=4*PTS (recorded frames duplicated at 24fps; no interpolation)",
+      "fps": 24,
+      "duration": 53.625,
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 53.625,
+        "decodedFrames": 1287,
+        "faststart": true
+      },
+      "visualReview": "reviewed; see visual-review.json"
+    },
+    {
+      "name": "transform-side",
+      "filename": "transform-side.mp4",
+      "action": "transform",
+      "view": "side",
+      "status": "recorded",
+      "frames": 322,
+      "uniqueCanvasFrames": 299,
+      "fps": 24,
+      "duration": 13.416666666666666,
+      "initial": {
+        "inspect": {
+          "time": 0,
+          "action": "idle",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                -0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            }
+          },
+          "torsoAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "pelvisAngles": [
+            0,
+            0,
+            0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "camera": [
+          7.801432568209309,
+          2.574114605456744,
+          0.11702148852314022
+        ],
+        "target": [
+          0,
+          1.95,
+          0
+        ]
+      },
+      "lastFrame": {
+        "frame": 321,
+        "time": 13.416666666666611,
+        "action": "idle",
+        "mode": "robot",
+        "progress": 0,
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "width": 960,
+        "height": 720
+      },
+      "schedule": [
+        {
+          "startFrame": 0,
+          "frames": 7,
+          "transformTarget": null,
+          "nominalSeconds": 0.3
+        },
+        {
+          "startFrame": 7,
+          "frames": 149,
+          "transformTarget": 1,
+          "nominalSeconds": 6.2
+        },
+        {
+          "startFrame": 156,
+          "frames": 10,
+          "transformTarget": null,
+          "nominalSeconds": 0.4
+        },
+        {
+          "startFrame": 166,
+          "frames": 148,
+          "transformTarget": 0,
+          "nominalSeconds": 6.2
+        },
+        {
+          "startFrame": 314,
+          "frames": 8,
+          "transformTarget": null,
+          "nominalSeconds": 0.3
+        }
+      ],
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 13.416667,
+        "decodedFrames": 322,
+        "faststart": true
+      },
+      "source": "production viewer.step(1/24,input) -> canvas.toDataURL(image/jpeg,.92) -> ffmpeg image2pipe",
+      "visualReview": "reviewed; see visual-review.json",
+      "contactSheet": "transform-side-contact.png"
+    },
+    {
+      "name": "transform-side-slow",
+      "filename": "transform-side-slow.mp4",
+      "status": "recorded",
+      "source": "transform-side.mp4",
+      "filter": "setpts=4*PTS (recorded frames duplicated at 24fps; no interpolation)",
+      "fps": 24,
+      "duration": 53.625,
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 53.625,
+        "decodedFrames": 1287,
+        "faststart": true
+      },
+      "visualReview": "reviewed; see visual-review.json"
+    },
+    {
+      "name": "wave-front",
+      "filename": "wave-front.mp4",
+      "action": "wave",
+      "view": "front",
+      "status": "recorded",
+      "frames": 120,
+      "uniqueCanvasFrames": 120,
+      "fps": 24,
+      "duration": 5.0,
+      "initial": {
+        "inspect": {
+          "time": 0,
+          "action": "wave",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                -0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            }
+          },
+          "torsoAngles": [
+            0,
+            0,
+            0
+          ],
+          "pelvisAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "camera": [
+          0,
+          2.535398287640553,
+          7.805310501874026
+        ],
+        "target": [
+          0,
+          1.95,
+          0
+        ]
+      },
+      "lastFrame": {
+        "frame": 119,
+        "time": 5.000000000000001,
+        "action": "idle",
+        "mode": "robot",
+        "progress": 0,
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "width": 960,
+        "height": 720
+      },
+      "schedule": [
+        {
+          "startFrame": 0,
+          "frames": 120,
+          "transformTarget": null,
+          "nominalSeconds": 5
+        }
+      ],
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 5.0,
+        "decodedFrames": 120,
+        "faststart": true
+      },
+      "source": "production viewer.step(1/24,input) -> canvas.toDataURL(image/jpeg,.92) -> ffmpeg image2pipe",
+      "visualReview": "reviewed; see visual-review.json",
+      "contactSheet": "wave-front-contact.png"
+    },
+    {
+      "name": "wave-side",
+      "filename": "wave-side.mp4",
+      "action": "wave",
+      "view": "side",
+      "status": "recorded",
+      "frames": 120,
+      "uniqueCanvasFrames": 120,
+      "fps": 24,
+      "duration": 5.0,
+      "initial": {
+        "inspect": {
+          "time": 0,
+          "action": "wave",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                -0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            }
+          },
+          "torsoAngles": [
+            0,
+            0,
+            0
+          ],
+          "pelvisAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "camera": [
+          7.801432568209308,
+          2.5741146054567436,
+          0.1170214885231402
+        ],
+        "target": [
+          0,
+          1.95,
+          0
+        ]
+      },
+      "lastFrame": {
+        "frame": 119,
+        "time": 5.000000000000001,
+        "action": "idle",
+        "mode": "robot",
+        "progress": 0,
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "width": 960,
+        "height": 720
+      },
+      "schedule": [
+        {
+          "startFrame": 0,
+          "frames": 120,
+          "transformTarget": null,
+          "nominalSeconds": 5
+        }
+      ],
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 5.0,
+        "decodedFrames": 120,
+        "faststart": true
+      },
+      "source": "production viewer.step(1/24,input) -> canvas.toDataURL(image/jpeg,.92) -> ffmpeg image2pipe",
+      "visualReview": "reviewed; see visual-review.json",
+      "contactSheet": "wave-side-contact.png"
+    },
+    {
+      "name": "walk-front",
+      "filename": "walk-front.mp4",
+      "action": "walk",
+      "view": "front",
+      "status": "recorded",
+      "frames": 120,
+      "uniqueCanvasFrames": 120,
+      "fps": 24,
+      "duration": 5.0,
+      "initial": {
+        "inspect": {
+          "time": 0,
+          "action": "walk",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                -0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            }
+          },
+          "torsoAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "pelvisAngles": [
+            0,
+            0,
+            0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "camera": [
+          0,
+          2.535398287640553,
+          7.805310501874026
+        ],
+        "target": [
+          0,
+          1.95,
+          0
+        ]
+      },
+      "lastFrame": {
+        "frame": 119,
+        "time": 5.000000000000001,
+        "action": "walk",
+        "mode": "robot",
+        "progress": 0,
+        "root": [
+          0,
+          0,
+          5.375058361775021
+        ],
+        "width": 960,
+        "height": 720
+      },
+      "schedule": [
+        {
+          "startFrame": 0,
+          "frames": 120,
+          "transformTarget": null,
+          "nominalSeconds": 5
+        }
+      ],
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 5.0,
+        "decodedFrames": 120,
+        "faststart": true
+      },
+      "source": "production viewer.step(1/24,input) -> canvas.toDataURL(image/jpeg,.92) -> ffmpeg image2pipe",
+      "visualReview": "reviewed; see visual-review.json",
+      "contactSheet": "walk-front-contact.png"
+    },
+    {
+      "name": "walk-side",
+      "filename": "walk-side.mp4",
+      "action": "walk",
+      "view": "side",
+      "status": "recorded",
+      "frames": 120,
+      "uniqueCanvasFrames": 120,
+      "fps": 24,
+      "duration": 5.0,
+      "initial": {
+        "inspect": {
+          "time": 0,
+          "action": "walk",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                -0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            }
+          },
+          "torsoAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "pelvisAngles": [
+            0,
+            0,
+            0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "camera": [
+          7.801432568209309,
+          2.574114605456744,
+          0.11702148852314022
+        ],
+        "target": [
+          0,
+          1.95,
+          0
+        ]
+      },
+      "lastFrame": {
+        "frame": 119,
+        "time": 5.000000000000001,
+        "action": "walk",
+        "mode": "robot",
+        "progress": 0,
+        "root": [
+          0,
+          0,
+          5.375058361775021
+        ],
+        "width": 960,
+        "height": 720
+      },
+      "schedule": [
+        {
+          "startFrame": 0,
+          "frames": 120,
+          "transformTarget": null,
+          "nominalSeconds": 5
+        }
+      ],
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 5.0,
+        "decodedFrames": 120,
+        "faststart": true
+      },
+      "source": "production viewer.step(1/24,input) -> canvas.toDataURL(image/jpeg,.92) -> ffmpeg image2pipe",
+      "visualReview": "reviewed; see visual-review.json",
+      "contactSheet": "walk-side-contact.png"
+    },
+    {
+      "name": "run-front",
+      "filename": "run-front.mp4",
+      "action": "run",
+      "view": "front",
+      "status": "recorded",
+      "frames": 132,
+      "uniqueCanvasFrames": 132,
+      "fps": 24,
+      "duration": 5.5,
+      "initial": {
+        "inspect": {
+          "time": 0,
+          "action": "run",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                -0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            }
+          },
+          "torsoAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "pelvisAngles": [
+            0,
+            0,
+            0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "camera": [
+          0,
+          2.535398287640553,
+          7.805310501874026
+        ],
+        "target": [
+          0,
+          1.95,
+          0
+        ]
+      },
+      "lastFrame": {
+        "frame": 131,
+        "time": 5.500000000000004,
+        "action": "run",
+        "mode": "robot",
+        "progress": 0,
+        "root": [
+          0,
+          0,
+          12.658079227428448
+        ],
+        "width": 960,
+        "height": 720
+      },
+      "schedule": [
+        {
+          "startFrame": 0,
+          "frames": 132,
+          "transformTarget": null,
+          "nominalSeconds": 5.5
+        }
+      ],
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 5.5,
+        "decodedFrames": 132,
+        "faststart": true
+      },
+      "source": "production viewer.step(1/24,input) -> canvas.toDataURL(image/jpeg,.92) -> ffmpeg image2pipe",
+      "visualReview": "reviewed; see visual-review.json",
+      "contactSheet": "run-front-contact.png"
+    },
+    {
+      "name": "run-front-slow",
+      "filename": "run-front-slow.mp4",
+      "status": "recorded",
+      "source": "run-front.mp4",
+      "filter": "setpts=4*PTS (recorded frames duplicated at 24fps; no interpolation)",
+      "fps": 24,
+      "duration": 21.958333,
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 21.958333,
+        "decodedFrames": 527,
+        "faststart": true
+      },
+      "visualReview": "reviewed; see visual-review.json"
+    },
+    {
+      "name": "run-side",
+      "filename": "run-side.mp4",
+      "action": "run",
+      "view": "side",
+      "status": "recorded",
+      "frames": 132,
+      "uniqueCanvasFrames": 132,
+      "fps": 24,
+      "duration": 5.5,
+      "initial": {
+        "inspect": {
+          "time": 0,
+          "action": "run",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                -0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            }
+          },
+          "torsoAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "pelvisAngles": [
+            0,
+            0,
+            0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "camera": [
+          7.801432568209308,
+          2.5741146054567436,
+          0.1170214885231402
+        ],
+        "target": [
+          0,
+          1.95,
+          0
+        ]
+      },
+      "lastFrame": {
+        "frame": 131,
+        "time": 5.500000000000004,
+        "action": "run",
+        "mode": "robot",
+        "progress": 0,
+        "root": [
+          0,
+          0,
+          12.658079227428448
+        ],
+        "width": 960,
+        "height": 720
+      },
+      "schedule": [
+        {
+          "startFrame": 0,
+          "frames": 132,
+          "transformTarget": null,
+          "nominalSeconds": 5.5
+        }
+      ],
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 5.5,
+        "decodedFrames": 132,
+        "faststart": true
+      },
+      "source": "production viewer.step(1/24,input) -> canvas.toDataURL(image/jpeg,.92) -> ffmpeg image2pipe",
+      "visualReview": "reviewed; see visual-review.json",
+      "contactSheet": "run-side-contact.png"
+    },
+    {
+      "name": "run-side-slow",
+      "filename": "run-side-slow.mp4",
+      "status": "recorded",
+      "source": "run-side.mp4",
+      "filter": "setpts=4*PTS (recorded frames duplicated at 24fps; no interpolation)",
+      "fps": 24,
+      "duration": 21.958333,
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 21.958333,
+        "decodedFrames": 527,
+        "faststart": true
+      },
+      "visualReview": "reviewed; see visual-review.json"
+    },
+    {
+      "name": "punch-front",
+      "filename": "punch-front.mp4",
+      "action": "punch",
+      "view": "front",
+      "status": "recorded",
+      "frames": 72,
+      "uniqueCanvasFrames": 72,
+      "fps": 24,
+      "duration": 3.0,
+      "initial": {
+        "inspect": {
+          "time": 0,
+          "action": "punch",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                0.061985491309806656,
+                0.5612298295963473,
+                0.8253356149096783
+              ],
+              "position": [
+                -0.9172859170773139,
+                2.007526218768332,
+                0.3896033066425743
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0,
+              "palmNormal": [
+                -0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -1.12,
+                -1.05,
+                -0.75,
+                -1.12,
+                -1.05,
+                -0.75,
+                -1.12,
+                -1.05,
+                -0.75,
+                -1.12,
+                -1.05,
+                -0.75
+              ]
+            }
+          },
+          "torsoAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "pelvisAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "camera": [
+          0,
+          2.535398287640553,
+          7.805310501874026
+        ],
+        "target": [
+          0,
+          1.95,
+          0
+        ]
+      },
+      "lastFrame": {
+        "frame": 71,
+        "time": 2.999999999999998,
+        "action": "idle",
+        "mode": "robot",
+        "progress": 0,
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "width": 960,
+        "height": 720
+      },
+      "schedule": [
+        {
+          "startFrame": 0,
+          "frames": 72,
+          "transformTarget": null,
+          "nominalSeconds": 3
+        }
+      ],
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 3.0,
+        "decodedFrames": 72,
+        "faststart": true
+      },
+      "source": "production viewer.step(1/24,input) -> canvas.toDataURL(image/jpeg,.92) -> ffmpeg image2pipe",
+      "visualReview": "reviewed; see visual-review.json",
+      "contactSheet": "punch-front-contact.png"
+    },
+    {
+      "name": "punch-side",
+      "filename": "punch-side.mp4",
+      "action": "punch",
+      "view": "side",
+      "status": "recorded",
+      "frames": 72,
+      "uniqueCanvasFrames": 72,
+      "fps": 24,
+      "duration": 3.0,
+      "initial": {
+        "inspect": {
+          "time": 0,
+          "action": "punch",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                0.061985491309806656,
+                0.5612298295963473,
+                0.8253356149096783
+              ],
+              "position": [
+                -0.9172859170773139,
+                2.007526218768332,
+                0.3896033066425743
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0,
+              "palmNormal": [
+                -0.0196535623702912,
+                0.17794753622118414,
+                0.9838436927881213
+              ],
+              "position": [
+                0.9292924328236527,
+                1.898816670066287,
+                0.12353040566381865
+              ],
+              "fingerAngles": [
+                -1.12,
+                -1.05,
+                -0.75,
+                -1.12,
+                -1.05,
+                -0.75,
+                -1.12,
+                -1.05,
+                -0.75,
+                -1.12,
+                -1.05,
+                -0.75
+              ]
+            }
+          },
+          "torsoAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "pelvisAngles": [
+            -0.0,
+            0,
+            -0.0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "camera": [
+          7.801432568209309,
+          2.574114605456744,
+          0.11702148852314022
+        ],
+        "target": [
+          0,
+          1.95,
+          0
+        ]
+      },
+      "lastFrame": {
+        "frame": 71,
+        "time": 2.999999999999998,
+        "action": "idle",
+        "mode": "robot",
+        "progress": 0,
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "width": 960,
+        "height": 720
+      },
+      "schedule": [
+        {
+          "startFrame": 0,
+          "frames": 72,
+          "transformTarget": null,
+          "nominalSeconds": 3
+        }
+      ],
+      "encoding": {
+        "codec": "h264",
+        "pixelFormat": "yuv420p",
+        "width": 960,
+        "height": 720,
+        "fps": 24.0,
+        "duration": 3.0,
+        "decodedFrames": 72,
+        "faststart": true
+      },
+      "source": "production viewer.step(1/24,input) -> canvas.toDataURL(image/jpeg,.92) -> ffmpeg image2pipe",
+      "visualReview": "reviewed; see visual-review.json",
+      "contactSheet": "punch-side-contact.png"
+    }
+  ],
+  "failures": [],
+  "browserErrors": [],
+  "resourceFailures": [],
+  "api": {
+    "ok": true,
+    "missing": [],
+    "parts": 280
+  }
+}

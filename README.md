@@ -1,45 +1,94 @@
-# three-home · 擎天柱 OPTIMUS PRIME
+# three-home · 擎天柱与美式长头牵引车
 
-一个能动的擎天柱：网页里能直接玩的 Three.js 演示版 + 正在建模的 Blender 精模版，两条线都在这个仓库里。
+可在浏览器实时操纵的红蓝程序化机甲。长引擎盖包住发动机舱，前轮拱盖住转向轮，驾驶室后接卧铺与双后桥。变形时这些部件和机器人共用同一套骨架，近看可追踪胸窗、背甲和轮组如何归位。没有隐藏的第二辆车，也不含挂车。
 
-## 在线预览（GitHub Pages）
-
-**https://zhaojjjjjj.github.io/three-home/**
-
-打开即玩，就是下面的网页演示版。
-
-## 网页演示版（已上线）
-
-纯前端、零构建：根目录 `index.html` 就是本体，Three.js r186 在 `vendor/` 本地化，不依赖 CDN，离线可跑。
-
-- **动作**：待机 / 行走 / 奔跑 / 挥手 / 出拳，按钮或空格触发，真铰链关节（髋 / 膝 / 肩 / 肘 / 颈）
-- **移动**：`WASD` / 方向键走动转向，相机自动跟随（可关），速度滑杆
-- **变形**：一键折叠成卡车（可开），再一键变回机器人
-- **视角**：拖拽旋转、滚轮 / 双指缩放
-
-造型是程序化零件拼装（装甲板、活塞、散热鳍片、螺栓阵列），PBR 漆面 + 影棚反射。它的上限也在这里：轮廓偏玩具感——这是下一条线要解决的问题。
-
-## Blender 精模版（进行中）
-
-目标：真人电影机甲感。Blender 参数化建模（真实倒角、曲面驾驶舱、分层装甲、暗色内骨架、程序化做旧）→ Cycles 渲染验形态 → 绑骨动画 → 导出 GLB 接回网页查看器。
-
-- 建模脚本、工程文件说明和渲染图在 [`blender/`](blender/)，`build_optimus.py` 是源文件，`.blend` 与渲染图都是它的生成物
-- 当前进度：主形已出图（全身 + 头部特写），材质 / 光照 / 内骨架成立；整体比例仍偏 G1，形态评审中
+纯前端、零构建。Three.js r186 和 OrbitControls 均在 `vendor/`，程序化车身和材质配合[随项目交付的 CC0 实拍机库与 HDR 光照](assets/README.md)，不需要 CDN、账号、密钥或付费服务。通过本地 HTTP 服务可离线使用。
 
 ## 本地运行
 
 ```bash
 python3 -m http.server 8000
-# 打开 http://localhost:8000
 ```
 
-> 不能直接双击用 `file://` 打开：页面用了 ES 模块 + importmap，需要经 http 服务。
+打开 `http://localhost:8000/`。页面使用原生 ES modules 和 importmap，需要静态 HTTP 服务。
 
-## 仓库结构
+## 操作
 
+- **动作**：待机、行走、奔跑、挥手、出拳，动作按钮可原地预览。
+- **移动**：按住 `WASD`、方向键或屏幕方向按钮前后移动、左右转向，速度滑杆可调节。
+- **空格**：机器人出拳，卡车制动。焦点位于输入控件时保留控件自身的键盘行为。
+- **变形**：机器人与牵引车双向变形；变形中可反向。卡车可行驶，点击动作按钮会回到机器人后执行动作。
+- **相机**：拖拽旋转，滚轮或双指缩放，可重置视角或开关移动跟随。
+- **卡车设备**：变形到位后，点击画布上的「车灯」「双闪」「雨刷」，也可用 `L`、`H`、`V`。转弯时两前轮偏转、对应侧灯闪烁；驻车打方向不会让车辆原地旋转。前进时按后退先制动，再倒车；松开油门会滑行减速。
+- **观察**：整体、正面、背部，以及随形态切换的头部／驾驶室特写。可自由旋转查看轮拱、油箱、排气管和车身接缝。手机端保留主要控件和独立观看区域。
+
+## 动作与机构
+
+`src/optimus.js` 创建唯一的零件层级，`src/motion.js` 驱动同一层级。变形通过装甲解锁、收头折臂、下蹲与前轴部署、逐腿展开车架、后轴承重、车门与车顶闭合完成；反向使用相同路径。零件不会通过缩放、透明交叉渐变或另一套整车替换。
+
+行走和跑步以世界坐标中的足部支撑点驱动固定长度双连杆 IK；足跟和前掌滚动、摆腿与骨盆轨迹共同完成落脚、承重和蹬离。跑步包含短暂腾空与屈膝落地。挥手包含张掌与手腕朝向，出拳包含蓄力、骨盆和躯干转动及回收。
+
+这是原创程序化机构与关节动画，不是电影原版精模、物理动力学仿真或专业动作捕捉资产。
+
+## 当前版本截图与验收
+
+[当前版本的 171 项浏览器、动作与机械检查](docs/film-evidence/checks.json)。车辆灯光、雨刷、前轮转向和制动另由 `tests/road_test.py` 检查。
+
+[机器人](docs/film-evidence/robot.jpg) · [面罩特写](docs/film-evidence/portrait.jpg) · [牵引车](docs/film-evidence/tractor.jpg) · [侧面](docs/film-evidence/profile.jpg) · [驾驶室](docs/film-evidence/cab.jpg) · [手机](docs/film-evidence/mobile-tractor.jpg)。图片为程序运行时的浏览器截图，不是预渲染背景。可与[改造前的机器人](docs/motion-evidence/ui-desktop.png)和[卡车](docs/motion-evidence/ui-desktop-truck.png)对照。
+
+## 原连续机构的历史录像
+
+- [上一版正侧面视频、四倍慢放和关键帧画廊](docs/motion-evidence/index.html)
+- [七项验收说明与测量结果](docs/motion-evidence/README.md)
+- [浏览器与机构检查记录](docs/motion-evidence/contract-report.json)
+- [逐帧足端、接触与姿态数据](docs/motion-evidence/frame-metrics.json)
+- [录像清单与编码检查](docs/motion-evidence/recording-manifest.json)
+
+桌面检查视口为 1440×900，手机为 390×844。手机模拟视口与触摸检查不等同于所有真机的性能验证。自动功能检查与视频视觉复核分别记录。
+
+复核与重新录像（先启动静态服务器）：
+
+```bash
+python3 -m pip install playwright Pillow
+python3 -m playwright install chromium
+python3 -B tests/motion_contract.py
+python3 -B tests/road_test.py
+python3 -B tests/record_motion.py
+# 使用本机 Chrome 时：CHROME=/path/to/chrome python3 -B tests/motion_contract.py
+# 只查机构：python3 -B tests/motion_contract.py --sections rig
+# 只录侧面：python3 -B tests/record_motion.py --views side
 ```
-index.html      网页演示版本体（单文件）
-vendor/         本地化的 Three.js r186
-favicon.svg     机器人头图标
-blender/        精模路线：建模脚本 + 说明 + 渲染图
+
+Playwright、Pillow、ffmpeg 和 ffprobe 只用于开发验收与录制，运行网页不需要安装。可设置 `CHROME`、`VIEWER_URL`、`FFMPEG`、`FFPROBE` 覆盖本机工具路径。用 `MOTION_OUT=/tmp/optimus-check` 可让机构测试写到临时目录、保留历史报告；`FILM_OUT=docs/film-evidence` 让车辆测试额外拍摄两种形态及特写。`tests/browser_check.py` 是机构测试的兼容入口。
+
+`docs/evidence/` 保留上一轮造型对比和历史验收，不代表本轮动作质量。
+
+## 项目结构
+
+```text
+index.html                  页面与控件
+styles.css                  桌面、手机布局
+src/app.js                  场景、相机、输入和确定性播放接口
+src/parts.js                装甲与机械零件几何
+src/surfaces.js             本地材质与环境
+src/optimus.js              唯一机器人／牵引车零件层级
+src/robot-body.js           头雕、机械核心与四肢装甲
+src/coachwork.js            车身钣金、轮拱、附件与折叠端点
+src/road.js                 车辆运动、转向与灯光雨刷
+src/studio.js               机库布景、灯光与承影地面
+src/kinematics.js           固定长度腿部 IK、足底滚动
+src/motion.js               动作、世界足部约束和双向变形
+src/truck.js                历史独立卡车实现，当前入口不加载
+src/refinement.js           历史细化模块，当前入口不加载
+vendor/                     本地 Three.js 与 addons
+blender/                    原有 Blender 路线，保留未改
+tests/motion_contract.py     动作合同、几何与双端操作检查
+tests/record_motion.py       生产画布录像与编码校验
+docs/motion-evidence/        上一版视频、慢放、关键帧与测量
+docs/film-evidence/          当前造型的浏览器截图
+docs/evidence/               历史造型证据
 ```
+
+原有 Blender 脚本和说明继续保留；网页不依赖 Blender，也未替换 `.blend` 或 GLB 文件。
+
+GitHub Pages 演示地址：<https://zhaojjjjjj.github.io/three-home/>。

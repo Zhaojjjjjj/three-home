@@ -1,0 +1,2068 @@
+{
+  "generatedAt": "2026-12-02T06:03:38.654273+00:00",
+  "sections": [
+    "rig",
+    "gait",
+    "gestures",
+    "transitions",
+    "ui"
+  ],
+  "status": "passed_automatic_checks",
+  "passed": 171,
+  "failed": 0,
+  "checks": [
+    {
+      "check": "required single continuous rig and deterministic production API",
+      "passed": true,
+      "evidence": {
+        "missing": [],
+        "partCount": 445,
+        "legacyRobot": true,
+        "legacyTruck": true
+      }
+    },
+    {
+      "check": "partMap covers every actual body mesh",
+      "passed": true,
+      "evidence": {
+        "parts": 445
+      }
+    },
+    {
+      "check": "rig identity, fixed parents, full mesh inventory, visibility and material opacity at 61 samples each direction",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "all part local/world scales remain one",
+      "passed": true,
+      "evidence": 3.2376802128197824e-08
+    },
+    {
+      "check": "no transforming body geometry below ground -0.02",
+      "passed": true,
+      "evidence": {
+        "progress": 0.7333333333333333,
+        "direction": 1,
+        "minY": -0.000622900429519152,
+        "lowestPart": "pelvis/hip.L/knee.L/drive-axle-slide.L.0/drive-wheel.L.0/tire-346"
+      }
+    },
+    {
+      "check": "all six actual truck wheels meet the ground",
+      "passed": true,
+      "evidence": [
+        {
+          "name": "drive-wheel.L.0",
+          "minY": -0.000622900429519152
+        },
+        {
+          "name": "drive-wheel.L.1",
+          "minY": -0.00019757832764796812
+        },
+        {
+          "name": "drive-wheel.R.0",
+          "minY": -0.000622900429519152
+        },
+        {
+          "name": "drive-wheel.R.1",
+          "minY": -0.00019757832764796812
+        },
+        {
+          "name": "front-wheel.-1",
+          "minY": 5.960463234089275e-10
+        },
+        {
+          "name": "front-wheel.1",
+          "minY": 5.960463234089275e-10
+        }
+      ]
+    },
+    {
+      "check": "forward/reverse mechanism follows identical per-part poses",
+      "passed": true,
+      "evidence": 5.960464477539063e-08
+    },
+    {
+      "check": "small mechanism increments have bounded per-part position/quaternion deltas",
+      "passed": true,
+      "evidence": {
+        "maxLocal": 0,
+        "maxWorld": 0.44367409910901184,
+        "maxAngle": 0.5982602613926685
+      }
+    },
+    {
+      "check": "mechanism finite differences and reversal stencil have no pose jump",
+      "passed": true,
+      "evidence": {
+        "maxSecondPosition": 0.18358963636218517,
+        "maxSecondAngle": 0.39829999884027395,
+        "reversalPosition": 0.0011713492936577205,
+        "reversalAngle": 0.0014777450025172086
+      }
+    },
+    {
+      "check": "twelve actual canvas transform keyframes saved",
+      "passed": true,
+      "evidence": "transform-{front,side}-{000,020,040,060,080,100}.png"
+    },
+    {
+      "check": "idle stationary preview remains articulated",
+      "passed": true,
+      "evidence": {
+        "rootDistance": 0.0,
+        "jointAngleRange": 0.009315766971773314,
+        "actualHipRange": 0.0
+      }
+    },
+    {
+      "check": "walk stationary preview remains articulated",
+      "passed": true,
+      "evidence": {
+        "rootDistance": 0.0,
+        "jointAngleRange": 0.9820921087634071,
+        "actualHipRange": 0.14492897765410295
+      }
+    },
+    {
+      "check": "run stationary preview remains articulated",
+      "passed": true,
+      "evidence": {
+        "rootDistance": 0.0,
+        "jointAngleRange": 1.8903508529173891,
+        "actualHipRange": 0.30365652623977546
+      }
+    },
+    {
+      "check": "walk-0.6 actual forward movement and articulated gait",
+      "passed": true,
+      "evidence": {
+        "distance": 3.8773854464949906,
+        "jointRange": 0.9917066182082147,
+        "hipRange": 0.14499079257268033
+      }
+    },
+    {
+      "check": "walk-0.6 actual stance ankle drift within 3% of leg length",
+      "passed": true,
+      "evidence": {
+        "maxSlip": 0.024645070119968082,
+        "limit": 0.0543,
+        "measuredPlants": 8
+      }
+    },
+    {
+      "check": "walk-0.6 planted reference stable; fresh serial each stance",
+      "passed": true,
+      "evidence": {
+        "referenceDrift": 0.0,
+        "serialProblems": []
+      }
+    },
+    {
+      "check": "walk-0.6 IK reaches target and actual stance soles contact ground",
+      "passed": true,
+      "evidence": {
+        "reachError": 1.1157603309187458e-15,
+        "soleMinY": 3.438043620629383e-09,
+        "maxStanceSoleY": 0.0012947561807488545
+      }
+    },
+    {
+      "check": "walk-0.6 inspector agrees with actual ankle/sole geometry",
+      "passed": true,
+      "evidence": 0
+    },
+    {
+      "check": "walk-0.6 support count agrees with foot stance flags",
+      "passed": true
+    },
+    {
+      "check": "walk-0.6 stride, cadence and measured displacement agree",
+      "passed": true,
+      "evidence": {
+        "distance": 3.8773854464949906,
+        "cycleIntegral": 3.877385446494977,
+        "velocityIntegral": 3.877385446494977,
+        "cycleRatio": 1.0000000000000036
+      }
+    },
+    {
+      "check": "walk-1 actual forward movement and articulated gait",
+      "passed": true,
+      "evidence": {
+        "distance": 6.462309077491655,
+        "jointRange": 0.9925986632749588,
+        "hipRange": 0.14496367290377088
+      }
+    },
+    {
+      "check": "walk-1 actual stance ankle drift within 3% of leg length",
+      "passed": true,
+      "evidence": {
+        "maxSlip": 0.02260517979998511,
+        "limit": 0.0543,
+        "measuredPlants": 12
+      }
+    },
+    {
+      "check": "walk-1 planted reference stable; fresh serial each stance",
+      "passed": true,
+      "evidence": {
+        "referenceDrift": 0.0,
+        "serialProblems": []
+      }
+    },
+    {
+      "check": "walk-1 IK reaches target and actual stance soles contact ground",
+      "passed": true,
+      "evidence": {
+        "reachError": 1.790180836524724e-15,
+        "soleMinY": 6.130337612542114e-09,
+        "maxStanceSoleY": 0.0011594259741897484
+      }
+    },
+    {
+      "check": "walk-1 inspector agrees with actual ankle/sole geometry",
+      "passed": true,
+      "evidence": 0
+    },
+    {
+      "check": "walk-1 support count agrees with foot stance flags",
+      "passed": true
+    },
+    {
+      "check": "walk-1 stride, cadence and measured displacement agree",
+      "passed": true,
+      "evidence": {
+        "distance": 6.462309077491655,
+        "cycleIntegral": 6.462309077491631,
+        "velocityIntegral": 6.462309077491631,
+        "cycleRatio": 1.0000000000000038
+      }
+    },
+    {
+      "check": "walk-1.8 actual forward movement and articulated gait",
+      "passed": true,
+      "evidence": {
+        "distance": 11.632156339484885,
+        "jointRange": 0.9901623177784925,
+        "hipRange": 0.1448866518198233
+      }
+    },
+    {
+      "check": "walk-1.8 actual stance ankle drift within 3% of leg length",
+      "passed": true,
+      "evidence": {
+        "maxSlip": 0.019794935501244337,
+        "limit": 0.0543,
+        "measuredPlants": 19
+      }
+    },
+    {
+      "check": "walk-1.8 planted reference stable; fresh serial each stance",
+      "passed": true,
+      "evidence": {
+        "referenceDrift": 0.0,
+        "serialProblems": []
+      }
+    },
+    {
+      "check": "walk-1.8 IK reaches target and actual stance soles contact ground",
+      "passed": true,
+      "evidence": {
+        "reachError": 1.8619006149354546e-15,
+        "soleMinY": 3.715176022378586e-08,
+        "maxStanceSoleY": 0.0009680173350542359
+      }
+    },
+    {
+      "check": "walk-1.8 inspector agrees with actual ankle/sole geometry",
+      "passed": true,
+      "evidence": 0
+    },
+    {
+      "check": "walk-1.8 support count agrees with foot stance flags",
+      "passed": true
+    },
+    {
+      "check": "walk-1.8 stride, cadence and measured displacement agree",
+      "passed": true,
+      "evidence": {
+        "distance": 11.632156339484885,
+        "cycleIntegral": 11.632156339484936,
+        "velocityIntegral": 11.632156339484936,
+        "cycleRatio": 0.9999999999999956
+      }
+    },
+    {
+      "check": "run-0.6 actual forward movement and articulated gait",
+      "passed": true,
+      "evidence": {
+        "distance": 8.28350527205748,
+        "jointRange": 1.9246523543656224,
+        "hipRange": 0.30506193137601256
+      }
+    },
+    {
+      "check": "run-0.6 actual stance ankle drift within 3% of leg length",
+      "passed": true,
+      "evidence": {
+        "maxSlip": 0.020106241874690234,
+        "limit": 0.0543,
+        "measuredPlants": 10
+      }
+    },
+    {
+      "check": "run-0.6 planted reference stable; fresh serial each stance",
+      "passed": true,
+      "evidence": {
+        "referenceDrift": 0.0,
+        "serialProblems": []
+      }
+    },
+    {
+      "check": "run-0.6 IK reaches target and actual stance soles contact ground",
+      "passed": true,
+      "evidence": {
+        "reachError": 1.790180836524724e-15,
+        "soleMinY": 1.1920932019293673e-09,
+        "maxStanceSoleY": 0.0009887931610633727
+      }
+    },
+    {
+      "check": "run-0.6 inspector agrees with actual ankle/sole geometry",
+      "passed": true,
+      "evidence": 0
+    },
+    {
+      "check": "run-0.6 support count agrees with foot stance flags",
+      "passed": true
+    },
+    {
+      "check": "run-0.6 stride, cadence and measured displacement agree",
+      "passed": true,
+      "evidence": {
+        "distance": 8.28350527205748,
+        "cycleIntegral": 8.283505272057456,
+        "velocityIntegral": 8.283505272057456,
+        "cycleRatio": 1.000000000000003
+      }
+    },
+    {
+      "check": "run-0.6 meaningful double-flight interval with both actual soles clear",
+      "passed": true,
+      "evidence": {
+        "airborneFrames": 52,
+        "longestAirborneSeconds": 0.11666666666666667
+      }
+    },
+    {
+      "check": "run-1 actual forward movement and articulated gait",
+      "passed": true,
+      "evidence": {
+        "distance": 13.805842120095761,
+        "jointRange": 1.9238404699135614,
+        "hipRange": 0.30408072612250536
+      }
+    },
+    {
+      "check": "run-1 actual stance ankle drift within 3% of leg length",
+      "passed": true,
+      "evidence": {
+        "maxSlip": 0.017506950312007774,
+        "limit": 0.0543,
+        "measuredPlants": 14
+      }
+    },
+    {
+      "check": "run-1 planted reference stable; fresh serial each stance",
+      "passed": true,
+      "evidence": {
+        "referenceDrift": 0.0,
+        "serialProblems": []
+      }
+    },
+    {
+      "check": "run-1 IK reaches target and actual stance soles contact ground",
+      "passed": true,
+      "evidence": {
+        "reachError": 1.8610729195778454e-15,
+        "soleMinY": 1.192092854984672e-09,
+        "maxStanceSoleY": 0.0008949693607858064
+      }
+    },
+    {
+      "check": "run-1 inspector agrees with actual ankle/sole geometry",
+      "passed": true,
+      "evidence": 0
+    },
+    {
+      "check": "run-1 support count agrees with foot stance flags",
+      "passed": true
+    },
+    {
+      "check": "run-1 stride, cadence and measured displacement agree",
+      "passed": true,
+      "evidence": {
+        "distance": 13.805842120095761,
+        "cycleIntegral": 13.805842120095766,
+        "velocityIntegral": 13.805842120095766,
+        "cycleRatio": 0.9999999999999997
+      }
+    },
+    {
+      "check": "run-1 meaningful double-flight interval with both actual soles clear",
+      "passed": true,
+      "evidence": {
+        "airborneFrames": 53,
+        "longestAirborneSeconds": 0.06666666666666667
+      }
+    },
+    {
+      "check": "run-1.8 actual forward movement and articulated gait",
+      "passed": true,
+      "evidence": {
+        "distance": 24.8505158161723,
+        "jointRange": 1.9238377847708839,
+        "hipRange": 0.30230012029668996
+      }
+    },
+    {
+      "check": "run-1.8 actual stance ankle drift within 3% of leg length",
+      "passed": true,
+      "evidence": {
+        "maxSlip": 0.01497832200613658,
+        "limit": 0.0543,
+        "measuredPlants": 23
+      }
+    },
+    {
+      "check": "run-1.8 planted reference stable; fresh serial each stance",
+      "passed": true,
+      "evidence": {
+        "referenceDrift": 0.0,
+        "serialProblems": []
+      }
+    },
+    {
+      "check": "run-1.8 IK reaches target and actual stance soles contact ground",
+      "passed": true,
+      "evidence": {
+        "reachError": 3.609612342034603e-15,
+        "soleMinY": 1.1920929590680807e-09,
+        "maxStanceSoleY": 0.000884730509071778
+      }
+    },
+    {
+      "check": "run-1.8 inspector agrees with actual ankle/sole geometry",
+      "passed": true,
+      "evidence": 0
+    },
+    {
+      "check": "run-1.8 support count agrees with foot stance flags",
+      "passed": true
+    },
+    {
+      "check": "run-1.8 stride, cadence and measured displacement agree",
+      "passed": true,
+      "evidence": {
+        "distance": 24.8505158161723,
+        "cycleIntegral": 24.850515816172365,
+        "velocityIntegral": 24.850515816172365,
+        "cycleRatio": 0.9999999999999974
+      }
+    },
+    {
+      "check": "run-1.8 meaningful double-flight interval with both actual soles clear",
+      "passed": true,
+      "evidence": {
+        "airborneFrames": 55,
+        "longestAirborneSeconds": 0.05
+      }
+    },
+    {
+      "check": "run faster than walk at 0.6x",
+      "passed": true,
+      "evidence": {
+        "run": 8.28350527205748,
+        "walk": 3.8773854464949906
+      }
+    },
+    {
+      "check": "run faster than walk at 1x",
+      "passed": true,
+      "evidence": {
+        "run": 13.805842120095761,
+        "walk": 6.462309077491655
+      }
+    },
+    {
+      "check": "run faster than walk at 1.8x",
+      "passed": true,
+      "evidence": {
+        "run": 24.8505158161723,
+        "walk": 11.632156339484885
+      }
+    },
+    {
+      "check": "walk speed setting increases actual travel",
+      "passed": true,
+      "evidence": {
+        "0.6": 3.8773854464949906,
+        "1": 6.462309077491655,
+        "1.8": 11.632156339484885
+      }
+    },
+    {
+      "check": "run speed setting increases actual travel",
+      "passed": true,
+      "evidence": {
+        "0.6": 8.28350527205748,
+        "1": 13.805842120095761,
+        "1.8": 24.8505158161723
+      }
+    },
+    {
+      "check": "wave one-shot completes and returns idle",
+      "passed": true,
+      "evidence": {
+        "lastAction": "idle",
+        "seconds": 4.8
+      }
+    },
+    {
+      "check": "wave actual hand/arm moves",
+      "passed": true,
+      "evidence": 1.556307796661589
+    },
+    {
+      "check": "wave raised open palm faces root +Z and front camera for sustained interval",
+      "passed": true,
+      "evidence": {
+        "raisedOpenFrames": 161,
+        "facingFrames": 161,
+        "maximumOpenness": 0.9699999999999875
+      }
+    },
+    {
+      "check": "wave actual wrist and finger parts articulate",
+      "passed": true,
+      "evidence": {
+        "fingerAngleRange": 0.8063999999999861,
+        "rightWristRange": 1.6563904308877038,
+        "handRelativeGeometryAngle": 2.1024363610020385,
+        "handRelativeGeometryTravel": 0.1813298923563018
+      }
+    },
+    {
+      "check": "wave head/hand actual mesh surfaces do not intersect",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "punch one-shot completes and returns idle",
+      "passed": true,
+      "evidence": {
+        "lastAction": "idle",
+        "seconds": 3.0
+      }
+    },
+    {
+      "check": "punch actual hand/arm moves",
+      "passed": true,
+      "evidence": 1.9237042551029266
+    },
+    {
+      "check": "punch includes torso and pelvis drive",
+      "passed": true,
+      "evidence": {
+        "torsoRange": 0.419642748198453,
+        "pelvisRange": 0.1901746901485303
+      }
+    },
+    {
+      "check": "continuous articulated transition idle->walk",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/shoulder-to-cab-side.1/red-206"
+        },
+        "maxWorldDelta": 0.047100817472712275,
+        "maxAngleDelta": 0.05611880595370622,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition idle->run",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/shoulder-to-cab-side.1/red-206"
+        },
+        "maxWorldDelta": 0.08585816855307048,
+        "maxAngleDelta": 0.09154565900900218,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition idle->wave",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/shoulder-to-cab-side.1/red-206"
+        },
+        "maxWorldDelta": 0.0791123348507883,
+        "maxAngleDelta": 0.10489444997668285,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition idle->punch",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/shoulder-to-cab-side.1/red-206"
+        },
+        "maxWorldDelta": 0.0928947258058515,
+        "maxAngleDelta": 0.07203504960506805,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition walk->idle",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 4.2146848510894035e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/pectoral-to-windscreen.1/red-042"
+        },
+        "maxWorldDelta": 0.036665953381330635,
+        "maxAngleDelta": 0.03985749804842936,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition walk->run",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 4.2146848510894035e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/pectoral-to-windscreen.1/red-042"
+        },
+        "maxWorldDelta": 0.10249499166117938,
+        "maxAngleDelta": 0.09711035090532893,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition walk->wave",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 4.2146848510894035e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/pectoral-to-windscreen.1/red-042"
+        },
+        "maxWorldDelta": 0.036665953381330635,
+        "maxAngleDelta": 0.03985749804842936,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition walk->punch",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 4.2146848510894035e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/pectoral-to-windscreen.1/red-042"
+        },
+        "maxWorldDelta": 0.036665953381330635,
+        "maxAngleDelta": 0.03985749804842936,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition run->idle",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/hip.R/knee.R/shin-to-chassis.R/red-387"
+        },
+        "maxWorldDelta": 0.080618092628777,
+        "maxAngleDelta": 0.10821346758113227,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition run->walk",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/hip.R/knee.R/shin-to-chassis.R/red-387"
+        },
+        "maxWorldDelta": 0.080618092628777,
+        "maxAngleDelta": 0.10821346758113227,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition run->wave",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/hip.R/knee.R/shin-to-chassis.R/red-387"
+        },
+        "maxWorldDelta": 0.080618092628777,
+        "maxAngleDelta": 0.10821346758113227,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition run->punch",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/hip.R/knee.R/shin-to-chassis.R/red-387"
+        },
+        "maxWorldDelta": 0.080618092628777,
+        "maxAngleDelta": 0.10821346758113227,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition wave->idle",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/air-cleaner-intake.1/brushed-290"
+        },
+        "maxWorldDelta": 0.12906994253184056,
+        "maxAngleDelta": 0.15205719056746866,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition wave->walk",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/air-cleaner-intake.1/brushed-290"
+        },
+        "maxWorldDelta": 0.12320675955809353,
+        "maxAngleDelta": 0.14887302987646678,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition wave->run",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/air-cleaner-intake.1/brushed-290"
+        },
+        "maxWorldDelta": 0.1229884106685707,
+        "maxAngleDelta": 0.14922721488140742,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition wave->punch",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 5.16191365590357e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/air-cleaner-intake.1/brushed-290"
+        },
+        "maxWorldDelta": 0.12791246249481864,
+        "maxAngleDelta": 0.14910600880632288,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition punch->idle",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 4.2146848510894035e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/dorsal-to-roof-hinge.-1/steel-055"
+        },
+        "maxWorldDelta": 0.10245201436125151,
+        "maxAngleDelta": 0.1852120989564503,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition punch->walk",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 4.2146848510894035e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/dorsal-to-roof-hinge.-1/steel-055"
+        },
+        "maxWorldDelta": 0.11066411153617238,
+        "maxAngleDelta": 0.18540685580195906,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition punch->run",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 4.2146848510894035e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/dorsal-to-roof-hinge.-1/steel-055"
+        },
+        "maxWorldDelta": 0.11841298851513424,
+        "maxAngleDelta": 0.18714988828261198,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "continuous articulated transition punch->wave",
+      "passed": true,
+      "evidence": {
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 4.2146848510894035e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/dorsal-to-roof-hinge.-1/steel-055"
+        },
+        "maxWorldDelta": 0.10405915340194125,
+        "maxAngleDelta": 0.18477911737144315,
+        "invariantFailures": []
+      }
+    },
+    {
+      "check": "movement release eases to a stop",
+      "passed": true,
+      "evidence": {
+        "initialVelocity": 1.0999856919725803,
+        "finalVelocity": 0,
+        "releaseTravel": 0.07078066943467864
+      }
+    },
+    {
+      "check": "live transform reverses at 0.45 without instant pose jump and returns robot",
+      "passed": true,
+      "evidence": {
+        "reversedAt": 0.45238095238095155,
+        "instant": {
+          "localPosition": 0,
+          "worldPosition": 0,
+          "angle": 4.2146848510894035e-08,
+          "localPart": null,
+          "worldPart": null,
+          "anglePart": "pelvis/thorax/dorsal-to-roof-hinge.-1/steel-055"
+        },
+        "lastMode": "robot"
+      }
+    },
+    {
+      "check": "pending action cannot interrupt or reverse active transform",
+      "passed": true,
+      "evidence": {
+        "lastMode": "truck",
+        "lastProgress": 1,
+        "monotonicProgress": true
+      }
+    },
+    {
+      "check": "desktop live UI continuous rig API",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "desktop overall body framed, canvas renders and no horizontal overflow",
+      "passed": true,
+      "evidence": {
+        "inspect": {
+          "time": 0.6769000000000002,
+          "action": "idle",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.07410568184007593,
+                0.2583960072145062,
+                0.9631925307925817
+              ],
+              "position": [
+                -0.9773455957588352,
+                1.9235420102846637,
+                0.12315130396758
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.007003860744341978,
+                0.44325500378526816,
+                0.8963681986516455
+              ],
+              "position": [
+                0.9833450965750926,
+                1.9590352586762863,
+                0.3701988680306796
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            }
+          },
+          "torsoAngles": [
+            0.01846911536687496,
+            -0.027203812848160248,
+            -0.0071480986683208625
+          ],
+          "pelvisAngles": [
+            0,
+            0,
+            0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "heading": 0,
+        "camera": [
+          3.910230155530431,
+          2.8122241189448487,
+          7.362789686261002
+        ],
+        "target": [
+          9.498828935616822e-05,
+          1.9850801412592367,
+          -0.1567010199718333
+        ],
+        "follow": true,
+        "corners": [
+          [
+            -0.13765169570797411,
+            -0.5707630670375226,
+            0.9927833105091035
+          ],
+          [
+            -0.2929032388993045,
+            -0.7053450335907883,
+            0.9915447470148891
+          ],
+          [
+            -0.1431836851122454,
+            0.6736627124587644,
+            0.9924611204188337
+          ],
+          [
+            -0.3065779984812573,
+            0.7340270390486772,
+            0.9911126325132149
+          ],
+          [
+            0.28822883727127824,
+            -0.6916207819398179,
+            0.9916710518796169
+          ],
+          [
+            0.1841302343040323,
+            -0.8699587392667146,
+            0.9900298001633963
+          ],
+          [
+            0.3014932798470708,
+            0.7278367575383592,
+            0.9912509181567499
+          ],
+          [
+            0.19421081327654827,
+            0.8088949668490856,
+            0.9894401464463457
+          ]
+        ],
+        "canvas": [
+          1220,
+          658
+        ],
+        "draws": 885,
+        "triangles": 314486,
+        "overflow": false,
+        "bodyVisible": true,
+        "parts": 445
+      }
+    },
+    {
+      "check": "desktop visible semantic button 待机",
+      "passed": true,
+      "evidence": {
+        "x": 30,
+        "y": 809.5,
+        "width": 92.765625,
+        "height": 44
+      }
+    },
+    {
+      "check": "desktop visible semantic button 行走",
+      "passed": true,
+      "evidence": {
+        "x": 128.765625,
+        "y": 809.5,
+        "width": 92.78125,
+        "height": 44
+      }
+    },
+    {
+      "check": "desktop visible semantic button 奔跑",
+      "passed": true,
+      "evidence": {
+        "x": 227.546875,
+        "y": 809.5,
+        "width": 92.765625,
+        "height": 44
+      }
+    },
+    {
+      "check": "desktop visible semantic button 挥手",
+      "passed": true,
+      "evidence": {
+        "x": 326.3125,
+        "y": 809.5,
+        "width": 92.78125,
+        "height": 44
+      }
+    },
+    {
+      "check": "desktop visible semantic button 出拳",
+      "passed": true,
+      "evidence": {
+        "x": 425.09375,
+        "y": 809.5,
+        "width": 92.765625,
+        "height": 44
+      }
+    },
+    {
+      "check": "desktop visible semantic button 变形 · 卡车",
+      "passed": true,
+      "evidence": {
+        "x": 523.859375,
+        "y": 809.5,
+        "width": 176.265625,
+        "height": 44
+      }
+    },
+    {
+      "check": "desktop visible semantic button 前进",
+      "passed": true,
+      "evidence": {
+        "x": 770.140625,
+        "y": 779.5,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "check": "desktop visible semantic button 后退",
+      "passed": true,
+      "evidence": {
+        "x": 770.140625,
+        "y": 819.5,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "check": "desktop visible semantic button 左转",
+      "passed": true,
+      "evidence": {
+        "x": 730.140625,
+        "y": 819.5,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "check": "desktop visible semantic button 右转",
+      "passed": true,
+      "evidence": {
+        "x": 810.140625,
+        "y": 819.5,
+        "width": 36,
+        "height": 36
+      }
+    },
+    {
+      "check": "desktop visible semantic button 重置视角",
+      "passed": true,
+      "evidence": {
+        "x": 866.140625,
+        "y": 826,
+        "width": 132.078125,
+        "height": 30
+      }
+    },
+    {
+      "check": "desktop visible semantic button 跟随：开",
+      "passed": true,
+      "evidence": {
+        "x": 1004.21875,
+        "y": 826,
+        "width": 132.078125,
+        "height": 30
+      }
+    },
+    {
+      "check": "desktop action button idle",
+      "passed": true,
+      "evidence": "idle"
+    },
+    {
+      "check": "desktop action button walk",
+      "passed": true,
+      "evidence": "walk"
+    },
+    {
+      "check": "desktop action button run",
+      "passed": true,
+      "evidence": "run"
+    },
+    {
+      "check": "desktop action button wave",
+      "passed": true,
+      "evidence": "wave"
+    },
+    {
+      "check": "desktop action button punch",
+      "passed": true,
+      "evidence": "punch"
+    },
+    {
+      "check": "desktop real keyboard speed slider",
+      "passed": true
+    },
+    {
+      "check": "desktop physical keyboard W",
+      "passed": true,
+      "evidence": {
+        "before": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "after": [
+          0,
+          0,
+          0.7981669762433244,
+          0
+        ]
+      }
+    },
+    {
+      "check": "desktop physical keyboard S",
+      "passed": true,
+      "evidence": {
+        "before": [
+          0,
+          0,
+          0.80773553194251,
+          0
+        ],
+        "after": [
+          0,
+          0,
+          0.08055618240035961,
+          0
+        ]
+      }
+    },
+    {
+      "check": "desktop physical keyboard A",
+      "passed": true,
+      "evidence": {
+        "before": [
+          0,
+          0,
+          0.08055618240035961,
+          0
+        ],
+        "after": [
+          -0.007841877499919724,
+          0,
+          0.006220205056703498,
+          0.7030043210439576
+        ]
+      }
+    },
+    {
+      "check": "desktop physical keyboard D",
+      "passed": true,
+      "evidence": {
+        "before": [
+          -0.007841877499919724,
+          0,
+          0.006220205056703498,
+          0.7030043210439576
+        ],
+        "after": [
+          -0.008085850028597661,
+          0,
+          0.005928872499752978,
+          0.039443113252760384
+        ]
+      }
+    },
+    {
+      "check": "desktop Space punches",
+      "passed": true
+    },
+    {
+      "check": "desktop real canvas orbit drag",
+      "passed": true
+    },
+    {
+      "check": "desktop real mouse wheel zoom",
+      "passed": true
+    },
+    {
+      "check": "desktop camera reset restores overall offset",
+      "passed": true
+    },
+    {
+      "check": "desktop camera preset front",
+      "passed": true
+    },
+    {
+      "check": "desktop camera preset back",
+      "passed": true
+    },
+    {
+      "check": "desktop camera preset head",
+      "passed": true
+    },
+    {
+      "check": "desktop camera preset overall",
+      "passed": true
+    },
+    {
+      "check": "desktop follow disabled",
+      "passed": true,
+      "evidence": {
+        "targetDisplacement": 0.0
+      }
+    },
+    {
+      "check": "desktop follow enabled",
+      "passed": true,
+      "evidence": {
+        "targetDisplacement": 0.8580226158166404
+      }
+    },
+    {
+      "check": "desktop UI reaches visible truck with correct mode badge",
+      "passed": true,
+      "evidence": {
+        "mode": "truck",
+        "parts": 445
+      }
+    },
+    {
+      "check": "desktop truck fully framed",
+      "passed": true,
+      "evidence": [
+        [
+          0.19864029362798727,
+          -0.1656038768102301,
+          0.9918402614803793
+        ],
+        [
+          -0.5359653585086704,
+          -0.5539190974176352,
+          0.9883766819029544
+        ],
+        [
+          0.2113084238258497,
+          0.5438817431415689,
+          0.9912688407104234
+        ],
+        [
+          -0.5845568714726147,
+          0.4194829478968176,
+          0.987250334148775
+        ],
+        [
+          0.4459663194821045,
+          -0.32002888537894775,
+          0.9904628668341285
+        ],
+        [
+          -0.3378414903965351,
+          -0.8695646157745432,
+          0.9855612801028997
+        ],
+        [
+          0.4791045005143916,
+          0.4951527391271636,
+          0.9896947272152788
+        ],
+        [
+          -0.376199953939785,
+          0.3136337235775011,
+          0.9838310421722275
+        ]
+      ]
+    },
+    {
+      "check": "desktop UI restores full robot",
+      "passed": true,
+      "evidence": {
+        "mode": "robot",
+        "parts": 445
+      }
+    },
+    {
+      "check": "desktop canvas image contains rendered detail (not visual acceptance)",
+      "passed": true
+    },
+    {
+      "check": "mobile live UI continuous rig API",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "mobile overall body framed, canvas renders and no horizontal overflow",
+      "passed": true,
+      "evidence": {
+        "inspect": {
+          "time": 0.6581000000238421,
+          "action": "idle",
+          "mode": "robot",
+          "progress": 0,
+          "speed": 1,
+          "velocity": 0,
+          "phase": 0,
+          "period": 1.14,
+          "stride": 0,
+          "cycleDistance": 0,
+          "supportCount": 2,
+          "hipY": 1.985,
+          "feet": [
+            {
+              "side": "L",
+              "phase": 0,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                -0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                -0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                -0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            },
+            {
+              "side": "R",
+              "phase": 0.5,
+              "stance": true,
+              "contact": true,
+              "plant": [
+                0.34,
+                0,
+                0
+              ],
+              "ankle": [
+                0.34,
+                0.07999999999999985,
+                1.5265566588595902e-16
+              ],
+              "target": [
+                0.34,
+                0.08,
+                0
+              ],
+              "soleMinY": 1.1920927439623696e-09,
+              "hipAngle": -0.13695910740779002,
+              "kneeAngle": 0.2581426135644426,
+              "reachError": 2.1588771306901906e-16,
+              "plantSerial": 0,
+              "pitch": 0
+            }
+          ],
+          "hands": {
+            "left": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.07415969055668767,
+                0.2586000533427904,
+                0.9631336110362062
+              ],
+              "position": [
+                -0.9773706255869883,
+                1.9236215683333793,
+                0.12325392786467068
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            },
+            "right": {
+              "openness": 0.25,
+              "palmNormal": [
+                -0.007045223005970706,
+                0.44319258554545576,
+                0.8963987377000986
+              ],
+              "position": [
+                0.9833129202675235,
+                1.958962390370476,
+                0.3701315257011827
+              ],
+              "fingerAngles": [
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625,
+                -0.8400000000000001,
+                -0.7875000000000001,
+                -0.5625
+              ]
+            }
+          },
+          "torsoAngles": [
+            0.018399044984736095,
+            -0.027295572034956177,
+            -0.0072006508975968365
+          ],
+          "pelvisAngles": [
+            0,
+            0,
+            0
+          ],
+          "clipTime": 0,
+          "gaitBlend": 0,
+          "runBlend": 0
+        },
+        "root": [
+          0,
+          0,
+          0
+        ],
+        "heading": 0,
+        "camera": [
+          3.910230155530431,
+          2.8122241189448487,
+          7.362789686261002
+        ],
+        "target": [
+          9.498828935616822e-05,
+          1.9850801412592367,
+          -0.1567010199718333
+        ],
+        "follow": true,
+        "corners": [
+          [
+            -0.3298043461710052,
+            -0.5707599513105958,
+            0.9927833391832693
+          ],
+          [
+            -0.701786335478435,
+            -0.7053381990860544,
+            0.9915448099131233
+          ],
+          [
+            -0.3430585103461604,
+            0.673655057547287,
+            0.9924611530663643
+          ],
+          [
+            -0.7345502016805971,
+            0.7340166614457201,
+            0.9911127036109851
+          ],
+          [
+            0.6906312194391828,
+            -0.6916163456176264,
+            0.9916710927072765
+          ],
+          [
+            0.441212412546031,
+            -0.8699489330285072,
+            0.9900298904106187
+          ],
+          [
+            0.7224141215159813,
+            0.7278275703293777,
+            0.9912509649560478
+          ],
+          [
+            0.46536713416765446,
+            0.808881900691279,
+            0.9894402498561551
+          ]
+        ],
+        "canvas": [
+          390,
+          504
+        ],
+        "draws": 885,
+        "triangles": 314486,
+        "overflow": false,
+        "bodyVisible": true,
+        "parts": 445
+      }
+    },
+    {
+      "check": "mobile visible semantic button 待机",
+      "passed": true,
+      "evidence": {
+        "x": 14,
+        "y": 626,
+        "width": 117.328125,
+        "height": 36
+      }
+    },
+    {
+      "check": "mobile visible semantic button 行走",
+      "passed": true,
+      "evidence": {
+        "x": 136.328125,
+        "y": 626,
+        "width": 117.328125,
+        "height": 36
+      }
+    },
+    {
+      "check": "mobile visible semantic button 奔跑",
+      "passed": true,
+      "evidence": {
+        "x": 258.65625,
+        "y": 626,
+        "width": 117.34375,
+        "height": 36
+      }
+    },
+    {
+      "check": "mobile visible semantic button 挥手",
+      "passed": true,
+      "evidence": {
+        "x": 14,
+        "y": 667,
+        "width": 117.328125,
+        "height": 36
+      }
+    },
+    {
+      "check": "mobile visible semantic button 出拳",
+      "passed": true,
+      "evidence": {
+        "x": 136.328125,
+        "y": 667,
+        "width": 117.328125,
+        "height": 36
+      }
+    },
+    {
+      "check": "mobile visible semantic button 变形 · 卡车",
+      "passed": true,
+      "evidence": {
+        "x": 258.65625,
+        "y": 667,
+        "width": 117.34375,
+        "height": 36
+      }
+    },
+    {
+      "check": "mobile visible semantic button 前进",
+      "passed": true,
+      "evidence": {
+        "x": 56,
+        "y": 754.5,
+        "width": 38,
+        "height": 36
+      }
+    },
+    {
+      "check": "mobile visible semantic button 后退",
+      "passed": true,
+      "evidence": {
+        "x": 56,
+        "y": 794.5,
+        "width": 38,
+        "height": 36
+      }
+    },
+    {
+      "check": "mobile visible semantic button 左转",
+      "passed": true,
+      "evidence": {
+        "x": 14,
+        "y": 794.5,
+        "width": 38,
+        "height": 36
+      }
+    },
+    {
+      "check": "mobile visible semantic button 右转",
+      "passed": true,
+      "evidence": {
+        "x": 98,
+        "y": 794.5,
+        "width": 38,
+        "height": 36
+      }
+    },
+    {
+      "check": "mobile visible semantic button 重置视角",
+      "passed": true,
+      "evidence": {
+        "x": 159,
+        "y": 801,
+        "width": 105.5,
+        "height": 30
+      }
+    },
+    {
+      "check": "mobile visible semantic button 跟随：开",
+      "passed": true,
+      "evidence": {
+        "x": 270.5,
+        "y": 801,
+        "width": 105.5,
+        "height": 30
+      }
+    },
+    {
+      "check": "mobile action button idle",
+      "passed": true,
+      "evidence": "idle"
+    },
+    {
+      "check": "mobile action button walk",
+      "passed": true,
+      "evidence": "walk"
+    },
+    {
+      "check": "mobile action button run",
+      "passed": true,
+      "evidence": "run"
+    },
+    {
+      "check": "mobile action button wave",
+      "passed": true,
+      "evidence": "wave"
+    },
+    {
+      "check": "mobile action button punch",
+      "passed": true,
+      "evidence": "punch"
+    },
+    {
+      "check": "mobile real keyboard speed slider",
+      "passed": true
+    },
+    {
+      "check": "mobile actual touch movement forward",
+      "passed": true,
+      "evidence": {
+        "before": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "after": [
+          0,
+          0,
+          0.7872391995735901,
+          0
+        ]
+      }
+    },
+    {
+      "check": "mobile actual touch movement back",
+      "passed": true,
+      "evidence": {
+        "before": [
+          0,
+          0,
+          0.7981666965870466,
+          0
+        ],
+        "after": [
+          0,
+          0,
+          0.09090281273329803,
+          0
+        ]
+      }
+    },
+    {
+      "check": "mobile actual touch movement left",
+      "passed": true,
+      "evidence": {
+        "before": [
+          0,
+          0,
+          0.08006188531770377,
+          0
+        ],
+        "after": [
+          -0.005966981541720038,
+          0,
+          0.005180597354328016,
+          0.6956505411056771
+        ]
+      }
+    },
+    {
+      "check": "mobile actual touch movement right",
+      "passed": true,
+      "evidence": {
+        "before": [
+          -0.0060111615024951775,
+          0,
+          0.005128441353085365,
+          0.7027925606202177
+        ],
+        "after": [
+          -0.006164564533566314,
+          0,
+          0.004951425317520409,
+          0.04642287025295363
+        ]
+      }
+    },
+    {
+      "check": "mobile real canvas orbit drag",
+      "passed": true
+    },
+    {
+      "check": "mobile real CDP two-finger pinch",
+      "passed": true
+    },
+    {
+      "check": "mobile camera reset restores overall offset",
+      "passed": true
+    },
+    {
+      "check": "mobile camera preset front",
+      "passed": true
+    },
+    {
+      "check": "mobile camera preset back",
+      "passed": true
+    },
+    {
+      "check": "mobile camera preset head",
+      "passed": true
+    },
+    {
+      "check": "mobile camera preset overall",
+      "passed": true
+    },
+    {
+      "check": "mobile follow disabled",
+      "passed": true,
+      "evidence": {
+        "targetDisplacement": 0.0
+      }
+    },
+    {
+      "check": "mobile follow enabled",
+      "passed": true,
+      "evidence": {
+        "targetDisplacement": 0.831890173816639
+      }
+    },
+    {
+      "check": "mobile UI reaches visible truck with correct mode badge",
+      "passed": true,
+      "evidence": {
+        "mode": "truck",
+        "parts": 445
+      }
+    },
+    {
+      "check": "mobile truck fully framed",
+      "passed": true,
+      "evidence": [
+        [
+          0.33892889950957905,
+          -0.11794036678160659,
+          0.9944180088514725
+        ],
+        [
+          -0.8232318372279704,
+          -0.3551196931226468,
+          0.9928360472967313
+        ],
+        [
+          0.35404796468141975,
+          0.38045210276749974,
+          0.9941333043595357
+        ],
+        [
+          -0.8695696305600334,
+          0.26041082163522056,
+          0.9923877570195471
+        ],
+        [
+          0.7288690572009446,
+          -0.2182656848357269,
+          0.9937488493653688
+        ],
+        [
+          -0.4797623887865305,
+          -0.5155115982074746,
+          0.9917662498930105
+        ],
+        [
+          0.7649604416706717,
+          0.3300008919768791,
+          0.9933996819259521
+        ],
+        [
+          -0.510627853397564,
+          0.1777002469720143,
+          0.9911850439009391
+        ]
+      ]
+    },
+    {
+      "check": "mobile UI restores full robot",
+      "passed": true,
+      "evidence": {
+        "mode": "robot",
+        "parts": 445
+      }
+    },
+    {
+      "check": "mobile canvas image contains rendered detail (not visual acceptance)",
+      "passed": true
+    },
+    {
+      "check": "no browser console errors or unhandled exceptions",
+      "passed": true,
+      "evidence": []
+    },
+    {
+      "check": "no HTTP or resource loading failures",
+      "passed": true,
+      "evidence": []
+    }
+  ]
+}

@@ -1,0 +1,329 @@
+{
+  "errors": [],
+  "resourceFailures": [],
+  "mediaPreloadCancellations": [
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/transform-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/transform-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/wave-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/walk-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/wave-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/walk-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/transform-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/transform-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/wave-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/wave-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/walk-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/walk-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/punch-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/punch-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/transform-front-slow.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/transform-side-slow.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/walk-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/walk-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/walk-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/walk-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/wave-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-front-slow.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/punch-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/punch-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/punch-side.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/punch-front.mp4",
+    "net::ERR_ABORTED http://127.0.0.1:8000/docs/motion-evidence/run-side-slow.mp4"
+  ],
+  "galleries": {
+    "desktop": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scrollWidth": 1440,
+      "videoCount": 14,
+      "images": [
+        {
+          "src": "transform-front-000.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-front-020.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-front-040.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-front-060.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-front-080.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-front-100.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-000.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-020.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-040.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-060.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-080.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-100.png",
+          "loaded": true
+        }
+      ]
+    },
+    "mobile": {
+      "viewport": [
+        390,
+        844
+      ],
+      "scrollWidth": 390,
+      "videoCount": 14,
+      "images": [
+        {
+          "src": "transform-front-000.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-front-020.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-front-040.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-front-060.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-front-080.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-front-100.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-000.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-020.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-040.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-060.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-080.png",
+          "loaded": true
+        },
+        {
+          "src": "transform-side-100.png",
+          "loaded": true
+        }
+      ]
+    }
+  },
+  "videos": [
+    {
+      "file": "transform-front.mp4",
+      "duration": 13.416667,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3523,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "transform-side.mp4",
+      "duration": 13.416667,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3519,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "transform-front-slow.mp4",
+      "duration": 53.625,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3511,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "transform-side-slow.mp4",
+      "duration": 53.625,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3515,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "wave-front.mp4",
+      "duration": 5,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3511,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "wave-side.mp4",
+      "duration": 5,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3515,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "walk-front.mp4",
+      "duration": 5,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3509,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "walk-side.mp4",
+      "duration": 5,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3511,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "run-front.mp4",
+      "duration": 5.5,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3507,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "run-side.mp4",
+      "duration": 5.5,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3504,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "run-front-slow.mp4",
+      "duration": 21.958333,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.352,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "run-side-slow.mp4",
+      "duration": 21.958333,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.352,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "punch-front.mp4",
+      "duration": 3,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3519,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    },
+    {
+      "file": "punch-side.mp4",
+      "duration": 3,
+      "width": 960,
+      "height": 720,
+      "currentTime": 0.3512,
+      "readyState": 4,
+      "played": true,
+      "error": null
+    }
+  ],
+  "denseTransform": {
+    "samples": 482,
+    "minY": -0.0018365460849587012,
+    "maxPosition": 0.10188049364258735,
+    "maxAngle": 0.15308769453000676,
+    "invariantFailures": []
+  },
+  "truckDrive": {
+    "distanceOneSecond": 2.600000000000004,
+    "turnRadians": 0.49999999999999994,
+    "finalMode": "robot",
+    "finalParts": 280
+  },
+  "sourceSHA256": {
+    "src/app.js": "266df2dedc2e88018445902b0e0bf97f57ab2067961f193ffa7b7da718d4473f",
+    "src/kinematics.js": "ca7772dd25f7f1c5eaa0455828e1ebb7607ccc4201b539001300ce5184bfeceb",
+    "src/motion.js": "6595af053b7971af6712f5707c899ae0607d5e7ad0854363a4777a0e2de2ac11",
+    "src/optimus.js": "0fcca7b0963f1cfe723b23e40dc27ce4d4a4a8e5c9411c7328ff27f1a206bba1",
+    "src/parts.js": "1af29b604658a1e5eea8e535a698229fc47709f5ad2c688cb8e00ac93d218c5a",
+    "src/refinement.js": "cb032bf22967d7835eac5b8a256a75932d49309b5f5126b48ee5a10691b74a4e",
+    "src/surfaces.js": "1d295b05d8cd0ff750f7effa9216e6ea2252548663ef2d9f6594598ec56525b0",
+    "src/truck.js": "975cf2dadeff14c27fa43d81952b94ec44c19b29773bcc4b60b57ff8060d91d3"
+  },
+  "status": "passed"
+}

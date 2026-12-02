@@ -1,0 +1,58 @@
+{
+  "status": "reviewed",
+  "method": "浏览器查看实际录像解码的全时段联系表、12张机构关键帧，以及关键运动阶段的加密原始帧序列；与60Hz真实几何测量交叉核对。下列范围为明确执行的视觉取样，不声称对所有视频的每一帧都作了人工审看。",
+  "automaticReport": "contract-report.json",
+  "automaticChecks": {"passed": 171, "failed": 0},
+  "videoManifest": "recording-manifest.json",
+  "reviews": [
+    {
+      "action": "transform",
+      "clips": ["transform-front.mp4", "transform-side.mp4", "transform-front-slow.mp4", "transform-side-slow.mp4"],
+      "materials": ["transform-front-contact.png", "transform-side-contact.png", "review-sequence-3.png", "review-sequence-4.png", "review-sequence-5.png"],
+      "additionalKeyframes": "front/side at 0,20,40,60,80,100 percent",
+      "denseSampling": "slow timeline 8.8..18.3s front/side and 16.8..26.3s side, 0.5s increments",
+      "observed": "同一副零件经过下蹲、收头折臂、前轴部署、逐腿外绕后伸、后轴落位和驾驶室闭合；逆向恢复完整机器人。未见第二整车叠影、腿部突然翻面、零件瞬移或可见穿地。",
+      "met": true
+    },
+    {
+      "action": "wave",
+      "clips": ["wave-front.mp4", "wave-side.mp4"],
+      "materials": ["wave-front-contact.png", "wave-side-contact.png", "review-sequence-6.png"],
+      "denseSampling": "front 0.5..2.083s, 1/12s increments",
+      "observed": "从放松姿态抬臂、肘部弯曲、张开手指、转掌朝前、左右摆腕并收手；肩甲让位，手掌与头部留有间隙。未见握拳挥手、手臂穿头或肩甲穿胸。",
+      "met": true
+    },
+    {
+      "action": "walk",
+      "clips": ["walk-front.mp4", "walk-side.mp4"],
+      "materials": ["walk-front-contact.png", "walk-side-contact.png"],
+      "observed": "支撑腿与摆腿交替，足踝在足跟落地和前掌蹬离间转动；地面标记后移说明角色实际前进。未见明显脚底穿地。真实脚踝支撑漂移按逐帧数据判断。",
+      "met": true
+    },
+    {
+      "action": "run",
+      "clips": ["run-front.mp4", "run-side.mp4", "run-front-slow.mp4", "run-side-slow.mp4"],
+      "materials": ["run-front-contact.png", "run-side-contact.png", "review-sequence-1.png", "review-sequence-2.png"],
+      "denseSampling": "slow timeline 4.0..6.5s, 1/6s increments; 16 consecutive source frames at24fps",
+      "observed": "支撑后蹬离、短暂双脚离地、落脚后屈膝并降低骨盆，对侧手臂随步伐交替。逐帧几何测量在三档速度均确认腾空与支撑漂移限制。",
+      "met": true
+    },
+    {
+      "action": "punch",
+      "clips": ["punch-front.mp4", "punch-side.mp4"],
+      "materials": ["punch-front-contact.png", "punch-side-contact.png"],
+      "observed": "手臂回收蓄力，骨盆与躯干转动带动前伸，再回收并恢复待机。未见肢体丢失或关节反折。",
+      "met": true
+    }
+  ],
+  "acceptance": [
+    {"criterion": 1, "status": "met", "evidence": ["contract-report.json", "frame-metrics.json"]},
+    {"criterion": 2, "status": "met", "evidence": ["transform-front.mp4", "transform-side.mp4", "delivery-checks.json"]},
+    {"criterion": 3, "status": "met", "evidence": ["wave-front.mp4", "wave-side.mp4", "review-sequence-6.png"]},
+    {"criterion": 4, "status": "met", "evidence": ["walk-front.mp4", "walk-side.mp4", "gait-summary.json"]},
+    {"criterion": 5, "status": "met", "evidence": ["run-front-slow.mp4", "run-side-slow.mp4", "gait-summary.json"]},
+    {"criterion": 6, "status": "met", "evidence": ["punch-front.mp4", "punch-side.mp4", "frame-metrics.json"]},
+    {"criterion": 7, "status": "met", "evidence": ["recording-manifest.json", "contract-report.json", "delivery-checks.json"]}
+  ],
+  "scope": "程序化机械机构与关节动画；未使用电影精模、物理动力学仿真或动作捕捉。移动端使用390x844模拟视口和CDP触摸输入。"
+}

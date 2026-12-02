@@ -1,0 +1,20 @@
+{
+  "check": "single continuous rig API baseline",
+  "passed": false,
+  "evidence": {
+    "ready": true,
+    "hasSingleRig": false,
+    "partMapIsArray": false,
+    "missing": [
+      "pause",
+      "step",
+      "reset",
+      "setAction",
+      "setTransformTarget",
+      "seekTransform",
+      "inspect"
+    ],
+    "legacyRobot": true,
+    "legacyTruck": true
+  }
+}
