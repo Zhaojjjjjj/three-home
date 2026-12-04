@@ -60,7 +60,7 @@ async def check():
                 for width,height,mode,view,name in ((1440,900,0,'overall','robot'),(1440,900,0,'back','back'),(1440,900,0,'head','portrait'),(1440,900,1,'overall','tractor'),(1440,900,1,'side','profile'),(1440,900,1,'head','cab'),(390,844,0,'overall','mobile-robot'),(390,844,1,'overall','mobile-tractor')):
                     await page.set_viewport_size({'width':width,'height':height})
                     await page.evaluate('([transform,view])=>viewer.reset({transform,view})', [mode,view])
-                    await page.screenshot(path=str(output/(name+'.jpg')), quality=90)
+                    await page.screenshot(path=str(output/(name+'.jpg')), type='jpeg', quality=90)
         finally:
             await browser.close()
     print('PASS — road controls, instruments, steering, wheel roll, braking, reverse gear, parking and mode change')

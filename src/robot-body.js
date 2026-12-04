@@ -126,7 +126,7 @@ export function buildChestCore(parts,torso,hips){
   for(const side of [-1,1]){
     hydraulic(torso,[side*.20,.035,.115],[side*.465,.59,.151],.052);
     hydraulic(torso,[side*.18,.062,-.121],[side*.391,.57,-.119],.039);
-    hydraulic(torso,[side*.23,.655,-.06],[side*.708,1.01,-.015],.062);
+    hydraulic(torso,[side*.23,.655,-.06],[side*.449,.932,-.015],.062);
     const chestRows=[[.34,.184,.24,.13,.204,.10],[.48,.214,.409,.14,.218,.078],
       [.545,.264,.464,.141,.199,.06],[.59,.376,.463,.128,.149,.058]];
     for(let i=0;i<3;i++)casting(parts,torso,side,chestRows.map(([y,l,r,a,b,c])=>[y+i*.10,l+i*.039,r+i*.052,a+.005*i,b+.014*i,c]),i===2?'redShade':'brushed',.027,.50);

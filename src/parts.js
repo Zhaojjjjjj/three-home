@@ -8,6 +8,42 @@ function geometry(key, create) {
   return cache.get(key);
 }
 
+const DETAIL_HIGH_PIXELS = 160;
+const DETAIL_LOW_PIXELS = 120;
+
+function detailGeometry(key, createHigh, createLow) {
+  return geometry(key, () => {
+    const high = createHigh(), low = createLow(), merged = new THREE.BufferGeometry();
+    const highVertices = high.getAttribute('position').count;
+    const lowVertices = low.getAttribute('position').count;
+    for (const name of Object.keys(high.attributes)) {
+      const a = high.getAttribute(name), b = low.getAttribute(name);
+      if (!b || a.itemSize !== b.itemSize) throw new Error(`Detail attributes differ for ${key}: ${name}`);
+      const values = new a.array.constructor(a.array.length + b.array.length);
+      values.set(a.array); values.set(b.array, a.array.length);
+      merged.setAttribute(name, new THREE.BufferAttribute(values, a.itemSize, a.normalized));
+    }
+    const indices = source => source.index
+      ? source.index.array.slice(0, source.index.count)
+      : Uint32Array.from({ length: source.getAttribute('position').count }, (_, i) => i);
+    const highIndex = indices(high), lowIndex = indices(low);
+    const Index = highVertices + lowVertices > 65535 ? Uint32Array : Uint16Array;
+    const joinedIndex = new Index(highIndex.length + lowIndex.length);
+    joinedIndex.set(highIndex);
+    for (let i = 0; i < lowIndex.length; i++) joinedIndex[highIndex.length + i] = lowIndex[i] + highVertices;
+    merged.setIndex(new THREE.BufferAttribute(joinedIndex, 1));
+    merged.computeBoundingBox(); merged.computeBoundingSphere();
+    merged.userData.detail = {
+      high: { start: 0, count: highIndex.length },
+      low: { start: highIndex.length, count: lowIndex.length },
+      highPixels: DETAIL_HIGH_PIXELS, lowPixels: DETAIL_LOW_PIXELS
+    };
+    merged.setDrawRange(merged.userData.detail.high.start, merged.userData.detail.high.count);
+    high.dispose(); low.dispose();
+    return merged;
+  });
+}
+
 export function makeParts(M) {
   function mesh(parent, geo, material, position = [0, 0, 0], rotation = [0, 0, 0], name = '') {
     const m = new THREE.Mesh(geo, typeof material === 'string' ? M[material] : material);
@@ -66,6 +102,13 @@ export function makeParts(M) {
     const key=`cyl:${radius}:${length}:${top}:${segments}`;
     return mesh(parent,geometry(key,()=>new THREE.CylinderGeometry(top,radius,length,segments)),material,pos,rot,name);
   }
+  function detailCyl(parent, radius, length, material, pos, rot, top = radius, highSegments = 48, lowSegments = 16) {
+    const key=`detailCyl:${radius}:${length}:${top}:${highSegments}:${lowSegments}`;
+    const geo=detailGeometry(key,
+      ()=>new THREE.CylinderGeometry(top,radius,length,highSegments),
+      ()=>new THREE.CylinderGeometry(top,radius,length,lowSegments));
+    return mesh(parent,geo,material,pos,rot);
+  }
   function rod(parent, a, b, radius, material = 'steel', radiusTop = radius, segments = 12) {
     const start=new THREE.Vector3(...a), end=new THREE.Vector3(...b), direction=end.clone().sub(start);
     const m=cyl(parent,radius,direction.length(),material,start.clone().add(end).multiplyScalar(.5).toArray(),undefined,radiusTop,segments);
@@ -95,16 +138,17 @@ export function makeParts(M) {
   }
   function wheel(parent, pos, radius = .23, width = .16, name = '') {
     const g=group(parent,name,pos);
-    const tire=mesh(g,geometry(`tire:${radius}:${width}`,()=>{
+    const tireGeometry=segments=>{
       const curve=[[.60,-.46],[.68,-.50],[.81,-.52],[.91,-.46],[.97,-.36],
         [1,-.29],[1,-.17],[.975,-.16],[.975,-.14],[1,-.13],[1,-.015],[.976,-.008],
         [.976,.008],[1,.015],[1,.13],[.975,.14],[.975,.16],[1,.17],[1,.29],
         [.97,.36],[.91,.46],[.81,.52],[.68,.50],[.60,.46]].map(([r,x])=>new THREE.Vector2(r*radius,x*width));
-      const geo=new THREE.LatheGeometry(curve,60);geo.rotateZ(Math.PI/2);return geo;
-    }),'rubber');
+      const geo=new THREE.LatheGeometry(curve,segments);geo.rotateZ(Math.PI/2);return geo;
+    };
+    const tire=mesh(g,detailGeometry(`tire:${radius}:${width}`,()=>tireGeometry(60),()=>tireGeometry(20)),'rubber');
     tire.name='tire';
     const shaft=[0,0,Math.PI/2];
-    cyl(g,radius*.605,width*.48,'dark',[0,0,0],shaft,undefined,48);
+    detailCyl(g,radius*.605,width*.48,'dark',[0,0,0],shaft);
     for(const side of [-1,1]){
       const dish=geometry(`rimDish:${radius}:${width}:${side}`,()=>{
         const outline=new THREE.Shape();outline.absarc(0,0,radius*.616,0,2*Math.PI,false);
@@ -123,14 +167,17 @@ export function makeParts(M) {
       mesh(g,dish,'chrome');
       const tireMark=mesh(g,geometry(`sidewall-print:${radius}`,()=>new THREE.CircleGeometry(radius,48)),'tireScript',[side*width*.523,0,0],[0,side*Math.PI/2,0]);tireMark.castShadow=false;
       for(const [rad,wire,x,material] of [[.62,.016,.52,'chrome'],[.82,.007,.52,'darkRubber'],[.72,.005,.514,'darkRubber']]){
-        mesh(g,geometry(`rimLine:${radius}:${rad}`,()=>new THREE.TorusGeometry(radius*rad,radius*wire,5,56)),material,[side*width*x,0,0],[0,Math.PI/2,0]);
+        const ring=detailGeometry(`rimLine:${radius}:${rad}`,
+          ()=>new THREE.TorusGeometry(radius*rad,radius*wire,5,56),
+          ()=>new THREE.TorusGeometry(radius*rad,radius*wire,5,20));
+        mesh(g,ring,material,[side*width*x,0,0],[0,Math.PI/2,0]);
       }
       for(let lug=0;lug<10;lug++){
         const angle=(lug+.5)*Math.PI/5;
         cyl(g,radius*.039,width*.1,'steel',[side*width*.34,Math.sin(angle)*radius*.288,Math.cos(angle)*radius*.288],shaft,undefined,6);
       }
-      cyl(g,radius*.205,width*.17,'brushed',[side*width*.38,0,0],shaft,undefined,32);
-      cyl(g,radius*.155,width*.095,'chrome',[side*width*.499,0,0],shaft,undefined,24);
+      detailCyl(g,radius*.205,width*.17,'brushed',[side*width*.38,0,0],shaft,undefined,32,12);
+      detailCyl(g,radius*.155,width*.095,'chrome',[side*width*.499,0,0],shaft,undefined,24,12);
     }
     const treadGeo=geometry(`tread:${radius}:${width}`,()=>new THREE.BoxGeometry(width*.15,.003,radius*.064));
     const tread=new THREE.InstancedMesh(treadGeo,M.darkRubber,120),dummy=new THREE.Object3D();
@@ -151,22 +198,42 @@ export function batchStatic(group) {
   for (const child of [...group.children]) if(child.isGroup) batchStatic(child);
   const buckets=new Map();
   for(const child of group.children) {
-    if(!child.isMesh||child.isInstancedMesh||child.userData.keep||child.name||Array.isArray(child.material)||child.material.transparent)continue;
-    const key=child.material.uuid;
+    if(!child.isMesh||child.isInstancedMesh||child.userData.keep||child.name||!child.visible||Array.isArray(child.material)||child.material.transparent)continue;
+    const key=`${child.material.uuid}:${child.castShadow}:${child.receiveShadow}`;
     if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(child);
   }
   for(const meshes of buckets.values()){
     if(meshes.length<2)continue;
-    const vertices=[],normals=[],uvs=[];
+    const vertices=[],normals=[],uvs=[],highIndices=[],lowIndices=[];
+    const hasDetail=meshes.some(mesh=>mesh.geometry.userData.detail);
+    let vertexOffset=0,highPixels=0,lowPixels=0;
     for(const mesh of meshes){
-      mesh.updateMatrix();const g=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone();g.applyMatrix4(mesh.matrix);
+      mesh.updateMatrix();
+      const source=mesh.geometry,g=!hasDetail&&source.index?source.toNonIndexed():source.clone();g.applyMatrix4(mesh.matrix);
+      const count=g.getAttribute('position').count;
       vertices.push(g.getAttribute('position').array);normals.push(g.getAttribute('normal').array);
-      uvs.push(g.getAttribute('uv')?.array||new Float32Array(g.getAttribute('position').count*2));g.dispose();
+      uvs.push(g.getAttribute('uv')?.array||new Float32Array(count*2));
+      if(hasDetail){
+        const detail=source.userData.detail;
+        const fixed={start:source.drawRange.start,count:Math.min(source.drawRange.count,(source.index?.count??count)-source.drawRange.start)};
+        for(const [target,range]of [[highIndices,detail?.high||fixed],[lowIndices,detail?.low||fixed]])
+          for(let i=range.start;i<range.start+range.count;i++)target.push((source.index?source.index.getX(i):i)+vertexOffset);
+        if(detail){highPixels=Math.max(highPixels,detail.highPixels);lowPixels=Math.max(lowPixels,detail.lowPixels);}
+        vertexOffset+=count;
+      }
+      g.dispose();
     }
     const join=arrays=>{const a=new Float32Array(arrays.reduce((n,p)=>n+p.length,0));let o=0;for(const p of arrays){a.set(p,o);o+=p.length;}return a;};
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(join(vertices),3));
     geo.setAttribute('normal',new THREE.BufferAttribute(join(normals),3));geo.setAttribute('uv',new THREE.BufferAttribute(join(uvs),2));
-    const merged=new THREE.Mesh(geo,meshes[0].material);merged.castShadow=true;merged.receiveShadow=true;group.add(merged);
+    if(hasDetail){
+      const Index=vertexOffset>65535?Uint32Array:Uint16Array,indices=new Index(highIndices.length+lowIndices.length);
+      indices.set(highIndices);indices.set(lowIndices,highIndices.length);geo.setIndex(new THREE.BufferAttribute(indices,1));
+      geo.userData.detail={high:{start:0,count:highIndices.length},low:{start:highIndices.length,count:lowIndices.length},highPixels,lowPixels};
+      geo.setDrawRange(0,highIndices.length);geo.computeBoundingBox();geo.computeBoundingSphere();
+    }
+    const merged=new THREE.Mesh(geo,meshes[0].material);
+    merged.castShadow=meshes[0].castShadow;merged.receiveShadow=meshes[0].receiveShadow;group.add(merged);
     meshes.forEach(m=>group.remove(m));
   }
 }

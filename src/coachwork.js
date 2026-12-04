@@ -136,16 +136,89 @@ export function makeCoachwork(parts,torso){
   return leaves;
 }
 
+export function fitSleeperRoof(parts,roof,side){
+  const crossSections=[[-.008,.211,.554],[.004,.244,.576],[.028,.266,.591],
+    [.074,.278,.597],[.19,.281,.599],[.31,.273,.599],[.405,.252,.599],
+    [.49,.213,.599],[.59,.151,.597],[.70,.084,.596],[.81,.045,.595],
+    [.92,.032,.594],[1.057,.027,.593],[1.075,.014,.587]];
+  const stations=crossSections.map(([station,rise,width])=>{
+    const section=[[.001,rise],[width*.53,rise-.004],[width*.76,rise*.96],
+      [width*.86,rise*.87],[width*.93,rise*.68],[width*.975,rise*.42],
+      [width*.995,rise*.18],[width,.003],[width-.004,-.012],[width-.025,-.017],[.001,-.017],[.001,rise]];
+    return section.map(([lateral,height])=>[side*(lateral-.299),-station,height]);
+  });
+  strip(parts,roof,stations,'red',-side);
+  for(const [end,front] of [[stations[0],false],[stations.at(-1),true]]){
+    const cap=new THREE.ShapeGeometry(new THREE.Shape(end.slice(0,-1).map(([lateral,,height])=>new THREE.Vector2(lateral,height))));
+    cap.rotateX(halfTurn);cap.translate(0,end[0][1],0);
+    if(!front)cap.setIndex(Array.from(cap.index.array).reverse());cap.computeVertexNormals();parts.mesh(roof,cap,'redShade');
+  }
+  parts.hose(roof,stations.map(section=>section[7]),.0075,'redShade');
+  parts.hose(roof,stations.slice(2,-2).map(section=>[section[7][0]+side*.004,section[7][1],.007]),.003,'brushed');
+  for(const lateral of [.135,.405]){
+    parts.armor(roof,[[-.022,-.05],[.023,-.05],[.014,-.86],[-.014,-.93]],.010,'redShade',[side*(lateral-.299),0,-.020],undefined,.004);
+  }
+  parts.rod(roof,[-.238,0,-.015],[.238,0,-.015],.016,'steel');
+}
+
+export function fitRearBulkhead(parts,wall){
+  const {armor,box,cyl,hose,rod}=parts;
+  armor(wall,[[-.533,.465],[.533,.465],[.581,.426],[.581,-.349],[.548,-.428],[-.548,-.428],[-.581,-.349],[-.581,.426]],.048,'redShade');
+  for(const side of [-1,1]){
+    const emboss=[[-.154,.357],[-.126,.406],[.127,.406],[.154,.356],[.154,-.172],[.120,-.225],[-.113,-.225],[-.154,-.159]];
+    armor(wall,emboss,.048,'red',[side*.307,.005,-.077],undefined,.017);
+    for(const lateral of [-.081,0,.081]){
+      armor(wall,[[-.014,.291],[.014,.291],[.016,-.127],[0,-.159],[-.016,-.127]],.008,'redShade',[side*.307+lateral,.018,-.110],undefined,.004);
+    }
+    box(wall,[.076,.475,.033],'red',[side*.506,.101,-.036],undefined,.010);
+    box(wall,[.228,.108,.047],'gunmetal',[side*.342,-.312,-.056],undefined,.008);
+    rod(wall,[side*.434,-.323,-.079],[side*.260,-.323,-.079],.014,'steel');
+    box(wall,[.041,.041,.045],'rubber',[side*.096,.172,-.053],undefined,.004);
+    cyl(wall,.018,.021,'brushed',[side*.096,.172,-.084],along);
+    hose(wall,[[side*.096,.172,-.094],[side*.117,.144,-.097],[side*.126,.032,-.098],
+      [side*.087,-.107,-.099],[side*.047,-.136,-.098],[side*.032,-.079,-.098],[side*.044,.040,-.089]],.008,side>0?'rubber':'redShade');
+  }
+  box(wall,[.295,.117,.036],'gunmetal',[0,.177,-.034],undefined,.01);
+  box(wall,[.256,.018,.021],'steel',[0,.243,-.061],undefined,.004);
+}
+
+function roundedLoop(points,rounding,dir){
+  const path=new THREE.Shape(),corners=points.map(([horizontal,vertical])=>new THREE.Vector2(dir*horizontal,vertical));
+  corners.forEach((corner,index)=>{
+    const towards=other=>corner.clone().lerp(other,Math.min(.29,rounding/corner.distanceTo(other)));
+    const from=towards(corners[(index+corners.length-1)%corners.length]),to=towards(corners[(index+1)%corners.length]);
+    if(!index)path.moveTo(from.x,from.y);else path.lineTo(from.x,from.y);
+    path.quadraticCurveTo(corner.x,corner.y,to.x,to.y);
+  });
+  path.closePath();return path;
+}
+
+function sideWindow(parts,node,dir,outer,windowLoop,radius){
+  const panel=roundedLoop(outer,.012,dir),gasket=roundedLoop(windowLoop,radius,dir);
+  panel.holes.push(new THREE.Path(gasket.getPoints(6)));
+  parts.mesh(node,new THREE.ExtrudeGeometry(panel,{depth:.024,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:2,curveSegments:6}),'red',[0,0,-.013]);
+  const windowPoints=gasket.getPoints(6),center=new THREE.Box2().setFromPoints(windowPoints).getCenter(new THREE.Vector2());
+  const clear=windowPoints.map(point=>center.clone().lerp(point,.930));
+  const seal=new THREE.Shape(windowPoints);seal.holes.push(new THREE.Path(clear));
+  parts.mesh(node,new THREE.ExtrudeGeometry(seal,{depth:.010,bevelEnabled:false}),'rubber',[0,0,.007]);
+  const glass=parts.mesh(node,new THREE.ShapeGeometry(new THREE.Shape(clear)),'glazing',[0,0,.009]);glass.castShadow=false;
+}
+
 export function fitCabDoor(parts,mechanism){
   const {armor,box,rod,cyl,bolt}=parts,{s,carrier,rear,lower,lowerRear}=mechanism,dir=-s;
   const shape=(node,points,material,depth=.021,z=0)=>armor(node,points.map(([x,y])=>[dir*x,y]),depth,material,[0,0,z],undefined,.004);
-  shape(carrier,[[0,-.01],[.51,-.01],[.51,-.478],[0,-.478]],'red');
-  shape(carrier,[[.10,-.105],[.422,-.105],[.422,-.339],[.096,-.339]],'gunmetal',.009,.016);
-  shape(carrier,[[.116,-.12],[.405,-.12],[.405,-.323],[.11,-.323]],'glass',.006,.024);
-  shape(rear,[[0,-.01],[.485,-.01],[.625,-.473],[0,-.478]],'red');
-  shape(rear,[[.025,-.033],[.468,-.033],[.598,-.44],[.025,-.44]],'gunmetal',.012,.016);
-  shape(rear,[[.048,-.055],[.448,-.055],[.567,-.415],[.048,-.415]],'glass',.007,.028);
-  rod(rear,[dir*.390,-.055,.036],[dir*.390,-.413,.036],.006,'chrome');
+  sideWindow(parts,carrier,dir,[[0,-.008],[.509,-.008],[.509,-.478],[0,-.478]],[[.074,-.130],[.402,-.130],[.418,-.299],[.074,-.299]],.042);
+  box(carrier,[.35,.181,.013],'dark',[dir*.244,-.213,-.051],undefined,.009);
+  for(let pleat=0;pleat<7;pleat++){
+    box(carrier,[.026,.164,.013],'upholstery',[dir*(.107+pleat*.025),-.211,-.031],[0,dir*.26,0],.004);
+  }
+  box(carrier,[.011,.145,.010],'brushed',[dir*.265,-.214,.012],undefined,.002);
+  sideWindow(parts,rear,dir,[[0,-.008],[.483,-.008],[.625,-.473],[0,-.478]],[[.028,-.036],[.467,-.036],[.587,-.414],[.033,-.438]],.020);
+  shape(rear,[[.020,-.024],[.470,-.024],[.588,-.425],[.020,-.449]],'dark',.008,-.103);
+  box(rear,[.070,.19,.043],'upholstery',[dir*.124,-.321,-.082],[0,0,dir*.17],.010);
+  box(rear,[.059,.064,.039],'upholstery',[dir*.144,-.202,-.078],[0,0,dir*.17],.008);
+  rod(rear,[dir*.389,-.042,.012],[dir*.420,-.418,.012],.007,'rubber');
+  rod(rear,[dir*.392,-.047,.016],[dir*.423,-.414,.016],.003,'brushed');
   const coachline=distance=>-.165-.102*Math.sin(distance*3.5-.32)-.040*Math.sin(distance*6.8);
   for(const [node,len,offset]of [[lower,.51,0],[lowerRear,.625,.511]]){
     shape(node,[[0,0],[len,0],[len,-.44],[0,-.44]],'red');
@@ -159,10 +232,21 @@ export function fitCabDoor(parts,mechanism){
   parts.mesh(lowerRear,new THREE.PlaneGeometry(.19,.070),'fleet',[dir*.29,-.203,.031]);
   box(lowerRear,[.072,.012,.024],'chrome',[dir*.081,-.055,.039],undefined,.004);
   for(const y of [-.11,-.31])box(lowerRear,[.018,.062,.016],'steel',[dir*.603,y,.025],undefined,.004);
-  for(const y of [-.17,-.39])rod(rear,[dir*.432,y,.033],[dir*.466,-.235,.158],.0065,'chrome');
-  box(rear,[.035,.174,.087],'chrome',[dir*.466,-.22,.164],undefined,.01);
-  box(rear,[.008,.151,.070],'glassBlack',[dir*.444,-.22,.164],undefined,.007);
-  cyl(rear,.037,.021,'chrome',[dir*.462,-.348,.154],transverse,undefined,24);
+  const hatch=roundedLoop([[.041,-.028],[.472,-.028],[.472,-.393],[.041,-.393]],.032,dir).getPoints(6);
+  parts.hose(lower,hatch.map(point=>[point.x,point.y,.026]),.0038,'gunmetal');
+  for(const station of [.106,.378])box(lower,[.046,.010,.013],'brushed',[dir*station,-.393,.028],undefined,.003);
+  box(lower,[.061,.034,.014],'rubber',[dir*.396,-.099,.024],undefined,.005);
+  box(lower,[.037,.013,.013],'chrome',[dir*.396,-.094,.033],undefined,.003);
+  for(const y of [-.058,-.426]){
+    box(rear,[.040,.028,.016],'brushed',[dir*(y>-.1?.465:.566),y,.021],undefined,.003);
+    rod(rear,[dir*(y>-.1?.465:.566),y,.029],[dir*.486,y>-.1?-.113:-.337,.177],.008,'chrome');
+  }
+  rod(rear,[dir*.486,-.111,.177],[dir*.486,-.349,.177],.008,'brushed');
+  const mirror=parts.group(rear,'door-mirror',[dir*.484,-.202,.177],[0,dir*.17,0]);
+  parts.loft(mirror,[[-.082,.036,.074],[-.074,.046,.088],[.070,.046,.088],[.082,.031,.072]],'chrome');
+  box(mirror,[.007,.143,.072],'glassBlack',[-dir*.024,0,0],undefined,.004);
+  cyl(mirror,.035,.015,'chrome',[0,-.136,0],transverse,undefined,24);
+  cyl(mirror,.030,.004,'glassBlack',[-dir*.009,-.136,0],transverse,undefined,24);
   rod(carrier,[0,-.04,0],[0,-.45,0],.014,'redShade');
   for(let i=0;i<7;i++)bolt(carrier,[dir*.021,-.052-i*.06,.018],'z',.004);
 }

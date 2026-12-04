@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makeParts, batchStatic } from './parts.js';
-import { makeCoachwork, fitCabDoor, fitWindscreen } from './coachwork.js';
+import { makeCoachwork, fitCabDoor, fitWindscreen, fitSleeperRoof, fitRearBulkhead } from './coachwork.js';
 import { buildHead, buildChestCore, buildArm, buildLeg, buildBoot } from './robot-body.js';
 
 // One persistent hierarchy. There is no alternate truck mesh, fade or scale
@@ -86,17 +86,11 @@ export function createOptimus(M) {
   // Paired rear shields rotate about their top edge to close the cab roof.
   for(const s of [-1,1]){
     const roof=group(torso,`dorsal-to-roof-hinge.${s}`,[s*.285,1.15,-.37]);
-    box(roof,[.597,1.08,.053],'red',[0,-.54,0],undefined,.016);
-    for(let i=0;i<3;i++)box(roof,[.015,.74,.012],'redShade',[(i-1)*.147,-.49,.031],undefined,.005);
-    rod(roof,[-.245,0,0],[.245,0,0],.018,'steel');
+    fitSleeperRoof(p,roof,s);
     roofs.push({g:roof,s});
   }
   const backWall=group(torso,'spine-to-rear-cab-wall',[0,.65,-.27]);
-  armor(backWall,[[-.589,.465],[.589,.465],[.589,-.43],[-.589,-.43]],.055,'redShade');
-  for(const s of [-1,1]){
-    box(backWall,[.28,.46,.045],'gunmetal',[s*.25,-.02,-.05]);
-    for(let i=0;i<6;i++)box(backWall,[.22,.017,.025],'steel',[s*.25,-.18+i*.065,-.085]);
-  }
+  fitRearBulkhead(p,backWall);
   buildHead(p,head,neckSlide);
 
   function cabDoor(s){

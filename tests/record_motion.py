@@ -25,7 +25,7 @@ from pathlib import Path
 
 # Importing the shared API probe must not add __pycache__ files to the repository.
 sys.dont_write_bytecode = True
-from motion_contract import OUT, URL, launch_options, ready
+from motion_contract import OUT, URL, launch_options, ready, capture_url
 
 FPS = 24
 SIZE = (960, 720)
@@ -301,7 +301,9 @@ async def main(args):
                 page.on('console', lambda m: manifest['browserErrors'].append(m.text) if m.type == 'error' else None)
                 page.on('response', lambda r: manifest['resourceFailures'].append(f'{r.status} {r.url}') if r.status >= 400 else None)
                 page.on('requestfailed', lambda r: manifest['resourceFailures'].append(f'{r.failure} {r.url}'))
-                api = await ready(page)
+                api = await ready(page, capture_url(URL))
+                if not await page.evaluate('viewer.renderer.getContext().getContextAttributes().preserveDrawingBuffer'):
+                    raise RuntimeError('Recorder URL did not enable the preserved capture buffer')
                 manifest['api'] = {'ok': api['ok'], 'missing': api['missing'], 'parts': api.get('parts')}
                 if not api['ok']:
                     raise RuntimeError('Required single continuous rig API missing: ' + '; '.join(api['missing']))

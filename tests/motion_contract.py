@@ -17,6 +17,7 @@ import sys
 import traceback
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 URL = os.environ.get('VIEWER_URL', 'http://127.0.0.1:8000/')
@@ -92,6 +93,23 @@ INSTALL_OBSERVER = r"""() => {
   for(const s of ['L','R'])for(const k of ['shoulder','elbow','hand'])joints.push(rig.joints['arm'+s][k]);
   for(const s of ['L','R'])for(const k of ['hip','knee','foot'])joints.push(rig.joints['leg'+s][k]);
   const qa={v,rig,parts,initial,bodyCovered,names:parts.map(p=>p.name)};
+  const treadPoints=new Map();
+  qa.minY=part=>{
+    if(!part.isInstancedMesh)return new T.Box3().setFromObject(part,true).min.y;
+    let points=treadPoints.get(part);
+    if(!points){
+      points=[];
+      for(let i=0;i<part.count;i++){
+        const transform=new T.Matrix4();part.getMatrixAt(i,transform);
+        const positions=part.geometry.attributes.position;
+        for(let j=0;j<positions.count;j++)points.push(new T.Vector3().fromBufferAttribute(positions,j).applyMatrix4(transform));
+      }
+      treadPoints.set(part,points);
+    }
+    const world=part.matrixWorld.elements;
+    return points.reduce((height,point)=>Math.min(height,world[1]*point.x+world[5]*point.y+world[9]*point.z+world[13]),Infinity);
+  };
+  qa.supportY=object=>{let height=Infinity;object.traverse(part=>{if(part.isMesh)height=Math.min(height,qa.minY(part));});return height;};
   qa.pose=()=>{v.scene.updateMatrixWorld(true);return parts.map(p=>({p:p.position.toArray(),q:p.quaternion.toArray(),wp:p.getWorldPosition(new T.Vector3()).toArray(),wq:p.getWorldQuaternion(new T.Quaternion()).toArray()}));};
   qa.angle=(a,b)=>2*Math.acos(Math.min(1,Math.abs(a.reduce((s,x,i)=>s+x*b[i],0))));
   qa.dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
@@ -120,7 +138,7 @@ INSTALL_OBSERVER = r"""() => {
       for(const scale of [p.scale,p.getWorldScale(new T.Vector3())])for(const x of scale.toArray())maxScaleError=Math.max(maxScaleError,Math.abs(x-1));
       if(p.isInstancedMesh)for(let k=0;k<p.count;k++){const matrix=new T.Matrix4(),position=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3();p.getMatrixAt(k,matrix);matrix.decompose(position,rotation,scale);for(const x of scale.toArray())maxScaleError=Math.max(maxScaleError,Math.abs(x-1));if(!matrix.elements.every(Number.isFinite))failures.push('nonfinite instance matrix: '+b.name);}
       const m=mats(p);if(m.length!==b.material.length||m.some((x,j)=>!x.visible||x.opacity<=0||x!==b.material[j]?.m||Math.abs(x.opacity-b.material[j].opacity)>1e-8||x.transparent!==b.material[j].transparent||x.visible!==b.material[j].visible))failures.push('material/opacity: '+b.name);
-      const box=new T.Box3().setFromObject(p,true);if(box.min.y<minY){minY=box.min.y;lowestPart=b.name;}
+      const height=qa.minY(p);if(height<minY){minY=height;lowestPart=b.name;}
     }
     if(!Number.isFinite(maxScaleError)||!Number.isFinite(minY)){failures.push('nonfinite scale/bounds');maxScaleError=1e9;minY=-1e9;}
     return {failures:failures.slice(0,20),maxScaleError,minY,lowestPart,partCount:current.length};
@@ -129,7 +147,7 @@ INSTALL_OBSERVER = r"""() => {
     v.scene.updateMatrixWorld(true);const s=JSON.parse(JSON.stringify(v.inspect()));
     s.root=v.root.getWorldPosition(new T.Vector3()).toArray();
     s.actualFeet=s.feet.map(f=>{const leg=rig.joints['leg'+f.side];return {side:f.side,ankle:leg.foot.getWorldPosition(new T.Vector3()).toArray(),soleMinY:new T.Box3().setFromObject(leg.sole,true).min.y};});
-    s.actualHipY=rig.joints.hips.getWorldPosition(new T.Vector3()).y;
+    s.actualHip=rig.joints.hips.getWorldPosition(new T.Vector3()).toArray();s.actualHipY=s.actualHip[1];
     s.jointQuaternions=joints.map(j=>j.quaternion.toArray());
     const normal=new T.Vector3(0,0,1).applyQuaternion(v.root.getWorldQuaternion(new T.Quaternion()));
     const towardCamera=v.camera.getWorldPosition(new T.Vector3()).sub(new T.Vector3().fromArray(s.hands.right.position)).normalize();
@@ -177,9 +195,16 @@ def launch_options():
     return result
 
 
-async def ready(page):
+def capture_url(url=URL):
+    parts = urlsplit(url)
+    query = dict(parse_qsl(parts.query, keep_blank_values=True))
+    query['capture'] = '1'
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
+async def ready(page, url=URL):
     page.set_default_timeout(6000)
-    await page.goto(URL, wait_until='domcontentloaded', timeout=READY_TIMEOUT)
+    await page.goto(url, wait_until='domcontentloaded', timeout=READY_TIMEOUT)
     await page.wait_for_function('window.viewer && window.viewer.ready', timeout=READY_TIMEOUT)
     return await page.evaluate(API_PROBE)
 
@@ -255,10 +280,19 @@ async def rig_contract(page, report):
     result = await page.evaluate(r'''() => {
       const v=window.viewer,q=window.__motionQA,forward=[],frames=[],violations=[];let previous=null,maxMirror=0;
       let maxLocal=0,maxWorld=0,maxAngle=0,maxSecondPosition=0,maxSecondAngle=0;
+      let maxAnkleWidth=0,maxRailOffset=0,unsupportedFrames=0;
       for(const direction of [1,-1]){let beforePrevious=null;previous=null;
         for(let k=0;k<=60;k++){
           const index=direction===1?k:60-k,progress=index/60;v.seekTransform(progress);
           const pose=q.pose(),inv=q.invariants(),delta=previous?q.delta(previous,pose):null;
+          if(direction===1){
+            const legs=[v.rig.joints.legL,v.rig.joints.legR];
+            const ankles=legs.map(leg=>v.root.worldToLocal(leg.foot.getWorldPosition(new v.THREE.Vector3())));
+            maxAnkleWidth=Math.max(maxAnkleWidth,Math.abs(ankles[0].x-ankles[1].x));
+            maxRailOffset=Math.max(maxRailOffset,Math.abs(ankles[0].z-ankles[1].z));
+            const supports=[...legs.map(leg=>leg.sole),...v.rig.wheels];
+            if(supports.every(part=>q.supportY(part)>.035))unsupportedFrames++;
+          }
           let secondPosition=0,secondAngle=0;
           if(beforePrevious)for(let i=0;i<pose.length;i++){
             secondPosition=Math.max(secondPosition,Math.hypot(...pose[i].wp.map((x,j)=>x-2*previous[i].wp[j]+beforePrevious[i].wp[j])));
@@ -274,7 +308,7 @@ async def rig_contract(page, report):
         }
       }
       // A fine stencil catches a position or quaternion jump exactly at reversal.
-      v.seekTransform(1);const wheelContacts=v.rig.wheels.map(w=>({name:w.name,minY:new v.THREE.Box3().setFromObject(w,true).min.y}));
+      v.seekTransform(1);const wheelContacts=v.rig.wheels.map(w=>({name:w.name,minY:q.supportY(w)}));
       const eps=1/600,stencil=[];for(const t of [.45-eps,.45,.45+eps]){v.seekTransform(t);stencil.push(q.pose());}
       let reversalPosition=0,reversalAngle=0;
       for(let i=0;i<q.parts.length;i++){
@@ -282,9 +316,11 @@ async def rig_contract(page, report):
         const a=new v.THREE.Quaternion().fromArray(stencil[0][i].wq),b=new v.THREE.Quaternion().fromArray(stencil[1][i].wq),c=new v.THREE.Quaternion().fromArray(stencil[2][i].wq);
         reversalAngle=Math.max(reversalAngle,a.clone().invert().multiply(b).angleTo(b.clone().invert().multiply(c)));
       }
-      return {frames,violations,wheelContacts,maxMirror,maxLocal,maxWorld,maxAngle,maxSecondPosition,maxSecondAngle,reversalPosition,reversalAngle};
+      return {frames,violations,wheelContacts,maxMirror,maxLocal,maxWorld,maxAngle,maxSecondPosition,maxSecondAngle,reversalPosition,reversalAngle,maxAnkleWidth,maxRailOffset,unsupportedFrames};
     }''')
     report.metrics['transform'] = result
+    report.check('paired chassis rails travel beneath the cab instead of outside the wheel tracks', result['maxAnkleWidth'] < 1.20 and result['maxRailOffset'] < .36, {k: result[k] for k in ('maxAnkleWidth','maxRailOffset')})
+    report.check('weight transfers from soles to tires without an unsupported frame', result['unsupportedFrames'] == 0, result['unsupportedFrames'])
     report.check('rig identity, fixed parents, full mesh inventory, visibility and material opacity at 61 samples each direction', not result['violations'], result['violations'])
     scale_error = max(f['maxScaleError'] for f in result['frames'])
     report.check('all part local/world scales remain one', scale_error <= 1e-6, scale_error)
@@ -317,6 +353,10 @@ async def gait_contract(page, report):
         threshold = .0005 if preview_action == 'idle' else .08
         report.check(preview_action + ' stationary preview remains articulated', preview_distance <= .002 and (preview_range > threshold or (preview_action == 'idle' and preview_hips > .002)), {'rootDistance': preview_distance, 'jointAngleRange': preview_range, 'actualHipRange': preview_hips})
         report.metrics['gaits'][preview_action + '-preview'] = preview
+        if preview_action == 'run':
+            sweep = [s['actualFeet'][0]['ankle'][2] - s['root'][2] for s in preview['frames'][60:]]
+            report.check('stationary run recovers behind and reaches ahead of the planted foot', min(sweep) < -.25 and max(sweep) > .22,
+                         {'rear':min(sweep),'front':max(sweep)})
     distances = {}
     for action in ('walk', 'run'):
         for speed in (.6, 1, 1.8):
@@ -418,6 +458,13 @@ async def gesture_contract(page, report):
             torso = max(span([s['torsoAngles'][i] for s in frames]) for i in range(3))
             pelvis = max(span([s['pelvisAngles'][i] for s in frames]) for i in range(3))
             report.check('punch includes torso and pelvis drive', torso > .035 and pelvis > .02, {'torsoRange': torso, 'pelvisRange': pelvis})
+            hips = [s['actualHip'] for s in frames]
+            report.check('punch loads and transfers body weight instead of rotating on the spot', span([p[2] for p in hips]) > .20 and span([p[1] for p in hips]) > .12,
+                         {'horizontal':span([p[2] for p in hips]),'vertical':span([p[1] for p in hips])})
+            step = span([s['actualFeet'][0]['ankle'][2] for s in frames]);anchor = span([s['actualFeet'][1]['ankle'][2] for s in frames]);
+            report.check('punch establishes a staggered stance with an anchored rear foot', step > .25 and anchor < .045, {'step':step,'anchor':anchor})
+            drive = [s['actualHand'][2] for s in frames if .43 <= s['time'] <= .88]
+            report.check('punch has a distinct fast terminal extension', max(b-a for a,b in zip(drive,drive[5:])) > .36)
 
 
 async def transition_contract(page, report):
@@ -440,6 +487,8 @@ async def transition_contract(page, report):
     stop = await page.evaluate('''()=>{const v=window.viewer,q=window.__motionQA,before=q.sample(),frames=[];for(let i=0;i<90;i++){v.step(1/60,{forward:false,back:false,left:false,right:false});frames.push(q.sample());}return {before,frames};}''')
     report.check('movement release eases to a stop', abs(stop['frames'][-1]['velocity']) < .05 and math.dist(stop['before']['root'], stop['frames'][5]['root']) > .001,
                  {'initialVelocity': stop['before']['velocity'], 'finalVelocity': stop['frames'][-1]['velocity'], 'releaseTravel': math.dist(stop['before']['root'], stop['frames'][5]['root'])})
+    braking = await page.evaluate('''()=>{const v=window.viewer,rows=[];for(const speed of [.6,1,1.8])for(const lead of [75,86,98]){v.reset({action:'run',speed});for(let i=0;i<lead;i++)v.motion.update(1/60,{forward:true});v.setAction('punch');let time=0,reach=0;while(v.inspect().clipTime===0&&time<3){v.motion.update(1/60,{});time+=1/60;reach=Math.max(reach,...v.inspect().feet.map(f=>f.reachError));}rows.push({speed,time,reach});}return rows;}''')
+    report.check('running into a punch gathers reachable feet without waiting another cycle', all(row['time'] <= 1.15 and row['reach'] <= .035 for row in braking), braking)
     await reset(page, action='idle', view='front', transform=0)
     reversal = await page.evaluate('''()=>{const v=window.viewer,q=window.__motionQA,frames=[];v.setTransformTarget(1);for(let i=0;i<600&&v.inspect().progress<.45;i++){v.step(1/60,{});frames.push({progress:v.inspect().progress,...q.invariants()});}const before=v.inspect(),pose=q.pose();v.setTransformTarget(0);const instant=q.delta(pose,q.pose());let previous=q.pose();for(let i=0;i<600;i++){v.step(1/60,{});const current=q.pose();frames.push({progress:v.inspect().progress,delta:q.delta(previous,current),...q.invariants()});previous=current;if(v.inspect().mode==='robot'&&v.inspect().progress===0)break;}return {before,instant,frames,last:v.inspect()};}''')
     report.check('live transform reverses at 0.45 without instant pose jump and returns robot', .45 <= reversal['before']['progress'] < .48 and reversal['instant']['worldPosition'] < 1e-6 and reversal['instant']['angle'] < 1e-6 and reversal['last']['mode'] == 'robot' and reversal['last']['progress'] == 0 and all(f.get('delta', {}).get('worldPosition', 0) <= .17 and f.get('delta', {}).get('angle', 0) <= .4 and not f['failures'] for f in reversal['frames']),

@@ -14,6 +14,7 @@ export function createMotion(root,rig,state){
   const footData=[];
   let time=0,phase=0,period=1.14,plannedPeriod=1.14,velocity=0,plannedVelocity=0,turnVelocity=0,gaitBlend=0,runBlend=0;
   let locomotion=false,stopPlan=null,clipTime=0,pendingTransform=false,transformStart=null,transformCurls=[.75,.75],queuedAction=null;
+  let gestureRecovery=false,bodyResidual=0,gaitDirection=1;
   let lastAction='idle',lastPose={hipY:REST_HEIGHT,torso:[0,0,0],pelvis:[0,0,0]};
   const measurements={feet:[],hands:{},supportCount:2};
   const nodes=[j.hips,j.torso,j.head,m.neckSlide,m.bumper,m.cod,m.hitch,m.grille,m.lights,m.sternum,m.backWall,...m.skirts,
@@ -42,8 +43,8 @@ export function createMotion(root,rig,state){
     arm.thumb.rotation.set(-.26-.32*arm.curl,.35*(1-arm.curl),-s*(.65-.27*arm.curl));
     arm.thumbTip.rotation.x=-.75*arm.curl;
   }
-  function rotate(node,xyz,dt,instant=false,order=node.rotation.order){
-    const q=quat(...xyz,order);if(instant)node.quaternion.copy(q);else node.quaternion.rotateTowards(q,Math.min(node.quaternion.angleTo(q)*(1-Math.exp(-8*dt)),3.0*dt));
+  function rotate(node,xyz,dt,instant=false,order=node.rotation.order,response=8,maxRate=3){
+    const q=quat(...xyz,order);if(instant)node.quaternion.copy(q);else node.quaternion.rotateTowards(q,Math.min(node.quaternion.angleTo(q)*(1-Math.exp(-response*dt)),maxRate*dt));
   }
   function neutralMechanisms(){
     for(const node of nodes){const h=home.get(node);node.position.copy(h.p);node.quaternion.copy(h.q);}
@@ -52,6 +53,61 @@ export function createMotion(root,rig,state){
     transformCurls=arms.map(a=>a.curl??.75);
     transformStart=new Map(nodes.map(n=>[n,{p:n.position.clone(),q:n.quaternion.clone()}]));
   }
+  function absorbGesturePose(){
+    if(state.action!=='punch'&&state.action!=='wave')return;
+    for(const f of footData){
+      const forward=FRONT.clone().applyAxisAngle(UP,f.yaw);
+      f.plant.addScaledVector(forward,f.stepOffset||0);f.stepOffset=0;
+      f.landing.copy(f.plant);f.swingStart.copy(f.plant);
+    }
+    gestureRecovery=true;
+  }
+  function recoverFeet(dt){
+    // At most one foot moves: the other keeps its actual world-space contact.
+    let swinging=footData.find(f=>f.recovery);
+    if(!swinging){
+      swinging=footData.find(f=>!f.stance)||footData.find(f=>f.plant.distanceTo(plantAt(f.side))>.002);
+      if(swinging){
+        const f=swinging;
+        f.recovery={time:0,duration:.34+Math.min(.16,f.plant.distanceTo(plantAt(f.side))*.25),
+          from:f.plant.clone(),to:plantAt(f.side),lift:f.gatherLift||0,pitch:f.pitch,yaw:f.yaw};
+        f.stance=false;
+      }
+    }
+    return footData.map(f=>{
+      let ref=f.plant.clone(),lift=f.gatherLift||0;
+      if(f.recovery){
+        const r=f.recovery;r.time=Math.min(r.duration,r.time+dt);
+        const u=r.time/r.duration,a=ease(u);
+        ref.lerpVectors(r.from,r.to,a);lift=r.lift*(1-a)+.10*Math.sin(Math.PI*u)**2;
+        f.pitch=mix(r.pitch,0,a);f.yaw=mix(r.yaw,rootYaw(),a);
+        if(u===1){f.plant.copy(r.to);f.landing.copy(r.to);f.stance=true;f.serial++;f.recovery=null;lift=0;}
+      }else{
+        f.pitch=damp(f.pitch,0,10,dt);lift=damp(lift,0,16,dt);
+      }
+      f.gatherLift=lift;
+      return footFrame(ref,f.yaw,f.pitch,lift);
+    });
+  }
+  function solveFeet(frames){
+    // Reach is a pelvis constraint. Intersect the fixed-length intervals for
+    // every foot before solving IK, rather than letting IK pull contacts away.
+    let floor=-Infinity,ceiling=Infinity;
+    for(const [i,f]of footData.entries()){
+      const target=root.worldToLocal(frames[i].position.clone());
+      const offset=f.leg.hip.position.clone().applyQuaternion(j.hips.quaternion);
+      const dx=target.x-j.hips.position.x-offset.x,dz=target.z-j.hips.position.z-offset.z;
+      const reach=f.leg.L1+f.leg.L2-.006,vertical=Math.sqrt(Math.max(0,reach*reach-dx*dx-dz*dz));
+      floor=Math.max(floor,target.y-offset.y-vertical);ceiling=Math.min(ceiling,target.y-offset.y+vertical);
+    }
+    if(floor<=ceiling)j.hips.position.y=clamp(j.hips.position.y,floor,ceiling);
+    root.updateMatrixWorld(true);
+    for(const [i,f]of footData.entries()){
+      const frame=frames[i];f.target.copy(frame.position);
+      const pole=toWorld(v3((f.side==='R'?1:-1)*.34,.8,1));
+      f.reachError=solveLeg(j.hips,f.leg,frame.position,pole,frame.quaternion).reachError;
+    }
+  }
   function move(node,position,angles,a,order='XYZ'){
     const base=transformStart.get(node);
     if(position)node.position.lerpVectors(base.p,v3(...position),a);
@@ -59,42 +115,75 @@ export function createMotion(root,rig,state){
   }
   function poseTransform(t){
     if(!transformStart)captureTransform();
-    const squat=span(.04,.34,t),armLift=span(.09,.25,t),armFold=span(.18,.45,t),armTuck=span(.40,.56,t);
-    move(j.hips,[0,mix(REST_HEIGHT,.62,squat),-.16*squat],null,1);
+    const brace=span(.03,.32,t),sweep=span(.30,.80,t),bogies=span(.18,.76,t);
+    const {L1,L2}=j.legL,heel=.08,hipJoint=-j.legL.hip.position.y;
+    const restDrop=REST_HEIGHT-hipJoint-heel;
+    const restThigh=-Math.acos((restDrop**2+L1**2-L2**2)/(2*restDrop*L1));
+    const restShin=Math.asin(-L1*Math.sin(restThigh)/L2);
+    const compressedThigh=mix(restThigh,-.93,brace),compressedShin=mix(restShin,.75,brace);
+    const thigh=mix(compressedThigh,Math.PI/2,sweep),shin=mix(compressedShin,Math.PI/2,span(.29,.73,t));
+    const aftAxle=m.rearCarriers[1],radius=aftAxle.radius;
+    const axleSlide=mix(home.get(aftAxle.g).p.z,.51-radius,bogies);
+    const ankleAtContact=radius-(L2+aftAxle.g.position.y)*Math.cos(shin)+axleSlide*Math.sin(shin);
+    const ankleY=Math.max(heel,ankleAtContact);
+    const hipY=hipJoint+ankleY+L1*Math.cos(thigh)+L2*Math.cos(shin);
+    const plantedHipZ=L1*Math.sin(compressedThigh)+L2*Math.sin(compressedShin);
+    const hipZ=mix(plantedHipZ,-.16,sweep);
+    const tilt=.75*span(.06,.36,t)*(1-span(.43,.77,t));
+    const armLift=span(.05,.30,t),armFold=span(.12,.36,t),armTuck=span(.26,.48,t);
+    move(j.hips,[0,hipY,hipZ],null,span(0,.10,t));
     move(j.hips,null,[0,0,0],span(0,.12,t));
-    move(j.torso,[0,-.04,-.10],[0,0,0],squat);
+    move(j.torso,[0,-.04,-.10],[0,0,0],span(.035,.48,t));
+    j.torso.rotateX(tilt);
     move(j.head,null,[0,0,0],span(.01,.12,t));
     move(m.neckSlide,[0,.35,0],null,span(.04,.23,t));
     for(const [arm,s]of [[j.armL,-1],[j.armR,1]]){
-      move(arm.shoulder,[s*.29,.65,-.08],[Math.PI/2,0,0],armLift,'ZXY');
+      move(arm.shoulder,null,[Math.PI/2,0,0],armLift,'ZXY');
       // Translating inward waits until the folded hand clears the neck.
       arm.shoulder.position.lerpVectors(transformStart.get(arm.shoulder).p,v3(s*.29,.65,-.08),armTuck);
       move(arm.elbow,null,[Math.PI,0,0],armFold);
       move(arm.wrist,null,[0,0,0],span(.05,.26,t));fingers(arm,mix(transformCurls[arm===j.armR?1:0],1,span(0,.15,t)),0,true);
     }
     for(const {g,s}of m.chests){
-      const unlocked=Math.sin(Math.PI*span(0,.40,t))*.055;
-      move(g,[s*(.288+unlocked),.997,.417],[-.30,0,0],span(.34,.64,t));
-      if(t<.34)g.position.x=transformStart.get(g).p.x+s*unlocked;
+      const unlocked=Math.sin(Math.PI*span(0,.42,t))*.055;
+      move(g,[s*.288,.997,.417],[-.30,0,0],span(.18,.59,t));
+      g.position.x+=s*unlocked;
     }
-    for(const {node,position,angles,start,stop}of m.leaves)move(node,position,angles,span(start,stop,t));
-    move(m.grille,[0,.124,1.81],null,span(.27,.74,t));
-    for(const wing of m.grilleWings)move(wing,[0,0,0],[0,0,0],span(.35,.74,t));
-    move(m.lights,[0,.052,1.74],null,span(.31,.76,t));
+    for(const {node,position,angles,start,stop}of m.leaves){
+      if(node.name.startsWith('bogie-deck-and-rear-lamps.')){
+        const railZ=hipZ-L1*Math.sin(thigh)-L2*Math.sin(shin);
+        const overBogie=toWorld(v3(position[0],ankleY+.08+.17*(1-sweep),railZ+.32));
+        const engage=span(.34,.70,t);
+        move(node,position,null,sweep);
+        move(node,null,angles,span(.28,.68,t));
+        node.position.lerp(node.parent.worldToLocal(overBogie),engage);
+        const level=node.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(root.getWorldQuaternion(new THREE.Quaternion()));
+        node.quaternion.slerp(level,engage);
+      }else move(node,position,angles,span(start,stop,t));
+    }
+    const hoodTravel=span(.35,.83,t);
+    move(m.grille,[0,.124,1.81],null,hoodTravel);
+    for(const wing of m.grilleWings)move(wing,[0,0,0],[0,0,0],span(.29,.68,t));
+    move(m.lights,[0,.052,1.74],null,hoodTravel);
     move(m.sternum,[0,.47,.06],[Math.PI/2,0,0],span(.05,.26,t));
-    move(m.bumper,[0,-.30,1.76],null,span(.30,.76,t));
+    move(m.bumper,[0,-.30,1.76],null,hoodTravel);
     for(const end of m.bumperEnds)move(end,null,[0,0,0],span(.56,.82,t));
     move(m.cod,[0,-.04,.05],[-Math.PI/2,0,0],span(.26,.49,t));
-    move(m.hitch,[0,.135,-1.37],null,span(.69,.96,t));
+    move(m.hitch,[0,.135,-1.37],null,span(.41,.86,t));
     move(m.backWall,[0,.766,-.65],null,span(.29,.59,t));
     for(const [i,skirt]of m.skirts.entries())move(skirt,[i?.35:-.35,-.08,-.03],[0,0,i?-.68:.68],span(.16,.34,t));
     for(const {g,s}of m.stacks)move(g,[s*.64,.74,-.16],null,span(.38,.72,t));
-    for(const carrier of m.frontCarriers){
-      const base=home.get(carrier).p;
-      move(carrier,[base.x,.235,1.08],[Math.PI,0,0],squat);
+    for(const [index,carrier] of m.frontCarriers.entries()){
+      const deploy=span(.10,.52,t),seat=span(.28,.52,t),base=home.get(carrier).p;
+      move(carrier,[base.x,.235,1.08],[Math.PI,0,0],deploy);
+      carrier.updateWorldMatrix(true,false);
+      const center=m.steering[index].getWorldPosition(v3());
+      const shift=Math.max(.235-center.y,(.235-center.y)*seat);
+      const localUp=v3(0,1,0).applyQuaternion(carrier.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
+      carrier.position.addScaledVector(localUp,shift);
     }
     for(const {s,carrier,rear,lower,lowerRear}of m.doors){
-      const location=span(.46,.76,t),unfold=span(.73,.96,t);
+      const location=span(.34,.67,t),unfold=span(.61,.93,t);
       move(carrier,[s*.59,1.24,-.65],[0,s*Math.PI/2,0],location);
       // Slight outward travel before folding provides panel-edge clearance.
       carrier.position.x+=s*.07*Math.sin(Math.PI*span(.43,.9,t));
@@ -102,46 +191,26 @@ export function createMotion(root,rig,state){
       move(lower,[0,-.48,0],[0,0,0],unfold);
       move(lowerRear,[0,-.48,0],[0,0,0],unfold);
     }
-    for(const {g,s}of m.roofs)move(g,[s*.299,1.24,-.65],[-Math.PI/2,0,0],span(.73,.99,t));
-    // Front wheels and the opposite planted foot carry the chassis while one
-    // leg at a time swings out and unfolds behind it. No midair body drop.
+    for(const {g,s}of m.roofs)move(g,[s*.299,1.24,-.65],[-Math.PI/2,0,0],span(.57,.96,t));
     for(const [index,leg]of legs.entries()){
-      const side=index?1:-1,start=index?.64:.34;
-      const extend=span(start+.015,start+.30,t);
-      const u=clamp((t-start)/.30,0,1),arc=Math.sin(Math.PI*extend);
-      const hipX=mix(side*.34,side*.29,span(start+.04,start+.15,t));
-      leg.hip.position.x=hipX;
-      const targetLocal=v3(
-        mix(side*.34,side*.29,extend)+side*.60*arc,
-        mix(.08,.51,extend)+.05*arc,
-        mix(0,j.hips.position.z-1.809999,extend)
-      );
-      const target=toWorld(targetLocal);
-      j.hips.updateWorldMatrix(true,false);
-      const hipWorld=j.hips.localToWorld(leg.hip.position.clone());
-      const axis=target.clone().sub(hipWorld).normalize();
-      const rootQ=root.getWorldQuaternion(new THREE.Quaternion());
-      // Project a continuous hinge frame, keeping the knee pole off the leg axis.
-      const hinge=v3(1,0,0).applyQuaternion(rootQ);
-      hinge.addScaledVector(axis,-hinge.dot(axis)).normalize();
-      const bend=axis.clone().cross(hinge).normalize();
-      bend.applyAxisAngle(axis,-side*2*Math.sin(Math.PI*u)**2);
-      const pole=hipWorld.clone().add(bend);
-      const orientation=rootQ.clone().multiply(quat(0,side*Math.PI*extend,0));
-      solveLeg(j.hips,leg,target,pole,orientation);
+      const side=index?1:-1,fold=span(.36,.78,t);
+      leg.hip.position.x=side*mix(.34,.29,bogies);
+      move(leg.hip,null,[thigh,0,0],span(0,.10,t));
+      move(leg.knee,null,[shin-thigh,0,0],span(0,.10,t));
+      const boot=quat(-shin,0,0).multiply(quat(0,side*Math.PI*fold,0));
+      leg.foot.quaternion.slerpQuaternions(transformStart.get(leg.foot).q,boot,span(0,.10,t));
     }
-    for(const {g,s,radius,guide}of m.rearCarriers){
-      const deploy=s>0?span(.92,1,t):span(.64,.72,t);
-      const tuck=span(.10,.25,t)*(1-span(s>0?.85:.51,s>0?.94:.60,t));
-      g.position.x=mix(s*.27,s*.34,deploy);g.position.z=mix(-.10,.51-radius,deploy);
-      g.position.y=home.get(g).p.y+.10*tuck;guide.rotation.x=mix(-Math.PI/2,0,deploy);
+    for(const {g,s,guide}of m.rearCarriers){
+      g.position.x=s*mix(.27,.34,bogies);g.position.z=axleSlide;
+      guide.rotation.x=mix(-Math.PI/2,0,bogies);
     }
-    state.phaseLabel=t<.12?'解锁与下蹲':t<.30?'收头 · 折臂 · 前轴部署':t<.60?'左腿转为车架':t<.72?'后轴承重交接':t<.94?'右腿转位 · 车门展开':'车顶闭合与锁定';
+    state.phaseLabel=t<.16?'卸锁 · 压低重心':t<.32?'收头折臂 · 车桥翻转':t<.52?'重心前移 · 后轮接地':t<.76?'双梁后展 · 车轴就位':t<.93?'引擎盖与车门合拢':'顶盖锁止';
     state.mode=t===0?'robot':t===1?'truck':'transforming';
     root.updateMatrixWorld(true);
   }
   function startSwing(f,duty,dt){
     f.stance=false;f.startPhase=f.phase;f.swingStart.copy(f.plant);f.swingPitchStart=f.pitch;
+    f.swingDirection=velocity<-.02?-1:1;f.swingTravelBlend=span(.02,1.1,Math.abs(velocity));f.swingVelocity=plannedVelocity;
     let remain=0,futurePhase=f.phase,futurePeriod=period;
     while(futurePhase<1&&remain<3){
       const h=Math.min(1/240,(1-futurePhase)*futurePeriod);futurePeriod=damp(futurePeriod,plannedPeriod,12,h);
@@ -155,13 +224,27 @@ export function createMotion(root,rig,state){
     f.landing.copy(plantAt(f.side)).addScaledVector(forward,travel+ahead);
     f.landingYaw=rootYaw();
   }
-  function feetPose(dt,duty,moving,freeze){
-    const frequency=Math.PI*2*phase;
+  function feetPose(dt,duty,freeze){
+    const frames=[];
     for(const f of footData){
       const next=fract(phase+f.offset),wrapped=next<f.previousPhase-.5;
-      if(wrapped){f.plant.copy(f.landing);f.yaw=f.landingYaw;f.stance=true;f.serial++;}
+      const stopPoint=stopPlan?plantAt(f.side).addScaledVector(FRONT.clone().applyAxisAngle(UP,rootYaw()),velocity/8):null;
+      if(stopPlan&&!f.stance&&!f.brakingRecovery){
+        const from=f.leg.foot.getWorldPosition(v3()),orientation=f.leg.foot.getWorldQuaternion(new THREE.Quaternion());
+        f.brakingRecovery={time:0,duration:.42+Math.min(.20,from.distanceTo(plantAt(f.side))*.12),from,orientation};
+      }
+      if(f.brakingRecovery){
+        const r=f.brakingRecovery;r.time=Math.min(r.duration,r.time+dt);const u=r.time/r.duration,a=ease(u),yaw=rootYaw();
+        const landing=footFrame(plantAt(f.side),yaw,0,0);
+        frames.push({position:r.from.clone().lerp(landing.position,a),quaternion:r.orientation.clone().slerp(landing.quaternion,a)});
+        f.phase=next;f.previousPhase=next;f.pitch=mix(f.pitch,0,a);
+        if(u===1){f.plant.copy(plantAt(f.side));f.landing.copy(f.plant);f.yaw=yaw;f.landingYaw=yaw;f.stance=true;f.serial++;f.brakingRecovery=null;}
+        continue;
+      }
+      if(wrapped&&!f.stance){f.plant.copy(f.landing);f.yaw=f.landingYaw;f.stance=true;f.serial++;}
       f.phase=next;
-      if(!freeze&&f.stance&&next>=duty)startSwing(f,duty,dt);
+      const needsStep=!stopPoint||f.plant.distanceTo(stopPoint)>.13;
+      if(!freeze&&needsStep&&f.stance&&next>=duty)startSwing(f,duty,dt);
       let ref=f.plant.clone(),pitch=0,clearance=0;
       if(f.stance){
         const r=clamp(next/duty,0,1);
@@ -169,28 +252,32 @@ export function createMotion(root,rig,state){
       }else{
         const q=clamp((next-f.startPhase)/(1-f.startPhase),0,1),travel=ease(q);
         ref.lerpVectors(f.swingStart,f.landing,travel);
-        if(!moving){
-          const forward=FRONT.clone().applyAxisAngle(UP,f.yaw);
-          ref.addScaledVector(forward,Math.sin(Math.PI*q)*(.14-.35*runBlend));
-        }
-        clearance=(.18+.46*runBlend)*Math.pow(Math.sin(Math.PI*q),2)*gaitBlend;
-        pitch=(f.swingPitchStart??0)*(1-span(0,.25,q))-.10*span(.70,1,q);
+        const arc=Math.sin(Math.PI*q),travelBlend=f.swingTravelBlend;
+        const direction=f.swingDirection??(velocity<-.02?-1:1);
+        const sweep=-.53*Math.sin(2*Math.PI*q)*arc*mix(1,.55,travelBlend);
+        ref.addScaledVector(FRONT.clone().applyAxisAngle(UP,f.yaw),mix(.14*arc*(1-travelBlend),direction*sweep,runBlend)*gaitBlend);
+        clearance=(.18+.38*runBlend)*arc*arc*(1+.23*runBlend*Math.cos(Math.PI*q))*gaitBlend;
+        pitch=(f.swingPitchStart??0)*(1-span(0,.25,q))-.10*span(.70,1,q)+.56*runBlend*span(0,.25,q)*(1-span(.30,.76,q));
       }
-      const frame=footFrame(ref,f.stance?f.yaw:mix(f.yaw,f.landingYaw,ease(clamp((next-f.startPhase)/(1-f.startPhase),0,1))),pitch,clearance);
-      f.pitch=pitch;f.target.copy(frame.position);
-      const pole=toWorld(v3((f.side==='R'?1:-1)*.34,.8,1.0));
-      const solved=solveLeg(j.hips,f.leg,frame.position,pole,frame.quaternion);f.reachError=solved.reachError;
-      f.previousPhase=next;
+      if(f.gatherLift){f.gatherLift=damp(f.gatherLift,0,20,dt);clearance+=f.gatherLift;}
+      frames.push(footFrame(ref,f.stance?f.yaw:mix(f.yaw,f.landingYaw,ease(clamp((next-f.startPhase)/(1-f.startPhase),0,1))),pitch,clearance));
+      f.pitch=pitch;f.previousPhase=next;
     }
+    solveFeet(frames);
   }
   function upperPose(dt,instant=false){
     const beat=2*Math.PI*phase,w=gaitBlend,r=runBlend;
     const breathe=state.reducedMotion?0:Math.sin(time*1.2);
-    let torso=[mix(.035,.15,r)*w,.055*Math.sin(beat)*w,0],pelvis=[0,-.032*Math.sin(beat)*w,0];
-    let head=[0,-torso[1]*.5,0];
-    let shL=[Math.cos(beat)*mix(.32,.68,r)*w,0,-.11],shR=[-Math.cos(beat)*mix(.32,.68,r)*w,0,.11];
-    let elL=[mix(-.18,-.90,r*w)-.08*Math.sin(beat)*w,0,0],elR=[mix(-.18,-.90,r*w)+.08*Math.sin(beat)*w,0,0];
+    const pump=Math.cos(beat+.30*r)*w;
+    gaitDirection=damp(gaitDirection,Math.abs(plannedVelocity)>.02?Math.sign(plannedVelocity):gaitDirection,8,dt);
+    const direction=gaitDirection;
+    let torso=[mix(.035,.25,r)*w,mix(.055,.13,r)*pump*direction,.028*r*Math.sin(beat)*w],pelvis=[0,-.075*pump*direction,0];
+    let head=[-.16*r*w,-torso[1]*.7,0];
+    let shL=[direction*pump*mix(.32,.77,r),0,-.11],shR=[-direction*pump*mix(.32,.77,r),0,.11];
+    let elL=[mix(-.18,-1.07,r*w)+.29*r*pump*direction,0,0],elR=[mix(-.18,-1.07,r*w)-.29*r*pump*direction,0,0];
     let openL=mix(.25,.4,w),openR=openL,waveAmount=0;
+    const swingReady=r*span(.85,1,w);
+    let response=mix(8,18,swingReady),maxRate=mix(3,8,swingReady);
     if(!locomotion&&gaitBlend<.03){
       torso=[.016+breathe*.004,-.030+Math.sin(time*.42)*.012,-.009+breathe*.003];
       shL=[.045+breathe*.008,-.09,-.13];shR=[-.055-breathe*.008,.09,.15];
@@ -202,18 +289,23 @@ export function createMotion(root,rig,state){
         waveAmount=lift;openR=mix(.25,.97,open);torso=[0,-.035*lift,.032*lift];pelvis=[0,0,-.012*lift];
         head=[-.025*lift,-.10*lift,0];
       }else if(state.action==='punch'){
-        const wind=span(0,.48,clipTime)*(1-span(.48,.66,clipTime));
-        const thrust=span(.45,.64,clipTime)*(1-span(.80,1.43,clipTime));
-        const settle=1-span(1.25,1.95,clipTime);
-        pelvis=[.015*thrust,.10*wind-.12*thrust,0];
-        torso=[.075*thrust,.18*wind-.30*thrust,-.018*thrust];
-        shR=[-.40*wind-1.52*thrust,0,.11];elR=[-.18-1.20*wind-.03*thrust,0,0];
-        shL=[.25*thrust,0,-.11];elL=[-.18-.42*settle,0,0];head=[0,-torso[1]*.7,0];openR=0;
+        const guard=span(0,.39,clipTime)*(1-span(1.11,1.93,clipTime));
+        const wind=span(.09,.42,clipTime)*(1-span(.42,.70,clipTime));
+        const drive=span(.40,.70,clipTime)*(1-span(.83,1.21,clipTime));
+        const shoulder=span(.46,.81,clipTime)*(1-span(.84,1.18,clipTime));
+        const extension=span(.53,.79,clipTime)*(1-span(.83,1.12,clipTime));
+        pelvis=[.055*drive,.14*wind-.17*drive,.035*guard-.065*drive];
+        torso=[.07*guard+.095*drive,.20*wind-.22*drive,.025*wind-.055*drive];
+        shR=[-.055-.23*guard+.20*wind-1.41*shoulder,.09-.13*shoulder,.15+.08*wind];
+        elR=[-.41-1.49*guard+1.74*extension,0,0];
+        shL=[.045-.49*guard+.34*drive,-.09,-.13-.06*guard];elL=[-.32-1.41*guard,0,0];
+        head=[-.035*guard,-.72*(torso[1]+pelvis[1]),-torso[2]*.70];openR=.25*(1-guard);openL=.25-.18*guard;
+        response=mix(8,24,span(.19,.48,clipTime));maxRate=mix(3,7,span(.22,.49,clipTime));
       }
     }
-    rotate(j.hips,pelvis,dt,instant);rotate(j.torso,torso,dt,instant);rotate(j.head,head,dt,instant);
-    rotate(j.armL.shoulder,shL,dt,instant,'ZXY');rotate(j.armR.shoulder,shR,dt,instant,'ZXY');
-    rotate(j.armL.elbow,elL,dt,instant);rotate(j.armR.elbow,elR,dt,instant);
+    rotate(j.hips,pelvis,dt,instant,undefined,response,maxRate);rotate(j.torso,torso,dt,instant,undefined,response,maxRate);rotate(j.head,head,dt,instant);
+    rotate(j.armL.shoulder,shL,dt,instant,'ZXY',response,maxRate);rotate(j.armR.shoulder,shR,dt,instant,'ZXY',response,maxRate);
+    rotate(j.armL.elbow,elL,dt,instant,undefined,response,maxRate);rotate(j.armR.elbow,elR,dt,instant,undefined,response,maxRate);
     // Shoulder shells lift just enough to allow abduction without following
     // the entire waving arm into the head or swinging the exhaust pipes.
     for(const {carrier,s}of m.doors){
@@ -233,31 +325,53 @@ export function createMotion(root,rig,state){
     }
     const local=parentQ.invert().multiply(wristQ);
     if(instant)j.armR.wrist.quaternion.copy(local);else j.armR.wrist.quaternion.rotateTowards(local,Math.min(j.armR.wrist.quaternion.angleTo(local)*(1-Math.exp(-10*dt)),3.0*dt));
+    bodyResidual=Math.max(j.hips.quaternion.angleTo(quat(...pelvis)),j.torso.quaternion.angleTo(quat(...torso)),
+      j.head.quaternion.angleTo(quat(...head)),j.armL.shoulder.quaternion.angleTo(quat(...shL,'ZXY')),
+      j.armR.shoulder.quaternion.angleTo(quat(...shR,'ZXY')),j.armL.elbow.quaternion.angleTo(quat(...elL)),j.armR.elbow.quaternion.angleTo(quat(...elR)));
     lastPose={hipY:j.hips.position.y,torso,pelvis};
   }
   function standing(dt,instant=false){
-    j.hips.position.set(0,REST_HEIGHT,0);
+    const punch=state.action==='punch'&&!gestureRecovery,t=punch?clipTime:0;
+    const load=span(.02,.46,t)*(1-span(.43,.73,t));
+    const step=span(.08,.47,t);
+    const drive=span(.40,.71,t)*(1-span(.80,1.41,t));
+    const settle=span(.04,.40,t)*(1-span(1.25,1.97,t));
+    const follow=instant?1:1-Math.exp(-(gestureRecovery?7:18)*dt);
+    const target=v3(.085*load-.13*drive,REST_HEIGHT-.18*settle-.06*load+.032*drive,-.09*load+.23*drive);
+    j.hips.position.lerp(target,follow);
     upperPose(dt,instant);root.updateMatrixWorld(true);
-    for(const f of footData){
-      const frame=footFrame(f.plant,f.yaw,0,0);f.target.copy(frame.position);f.stance=true;f.pitch=0;
-      f.reachError=solveLeg(j.hips,f.leg,frame.position,toWorld(v3((f.side==='R'?1:-1)*.34,.8,1)),frame.quaternion).reachError;
-    }
+    let frames;
+    if(gestureRecovery)frames=recoverFeet(dt);
+    else frames=footData.map(f=>{
+      const wasStance=f.stance,lead=f.side==='L',offset=lead?.41*step:0;
+      f.stepOffset=mix(f.stepOffset??0,offset,follow);
+      f.gatherLift=mix(f.gatherLift??0,lead?.11*Math.sin(Math.PI*step)**2:0,follow);
+      const ref=f.plant.clone().addScaledVector(FRONT.clone().applyAxisAngle(UP,f.yaw),f.stepOffset);
+      f.pitch=mix(f.pitch,lead?0:.18*drive,follow);
+      const travelling=lead&&punch&&Math.abs(f.stepOffset-offset)>.001;
+      f.stance=!travelling&&f.gatherLift<.004;
+      if(f.stance&&!wasStance)f.serial++;
+      return footFrame(ref,f.yaw,f.pitch,f.gatherLift);
+    });
+    solveFeet(frames);
+    if(gestureRecovery&&footData.every(f=>f.stance&&!f.recovery&&f.plant.distanceTo(plantAt(f.side))<.002)&&j.hips.position.distanceTo(target)<.002&&bodyResidual<.003)gestureRecovery=false;
   }
   function setAction(name){
     if(!['idle','walk','run','wave','punch'].includes(name))return;
     if(pendingTransform||(state.transform>0&&state.transform<1)){queuedAction=name;return;}
     if(state.transform===1){queuedAction=name;state.transformTarget=0;return;}
-    state.action=name;clipTime=0;lastAction=name;queuedAction=null;
+    if(name!==state.action)absorbGesturePose();
+    state.action=name;clipTime=0;lastAction=name;
   }
   function setTransformTarget(value){
     state.transformTarget=value?1:0;
-    if(state.transform===0&&value){state.action='idle';clipTime=0;pendingTransform=true;}
+    if(state.transform===0&&value){absorbGesturePose();state.action='idle';clipTime=0;pendingTransform=true;}
     if(!value)pendingTransform=false;
   }
   function reset(options={}){
     vehicle.reset();
     neutralMechanisms();root.position.set(0,0,0);root.rotation.set(0,0,0);
-    time=0;phase=0;period=1.14;plannedPeriod=1.14;velocity=0;plannedVelocity=0;turnVelocity=0;gaitBlend=0;runBlend=0;locomotion=false;stopPlan=null;clipTime=0;transformStart=null;pendingTransform=false;
+    time=0;phase=0;period=1.14;plannedPeriod=1.14;velocity=0;plannedVelocity=0;turnVelocity=0;gaitBlend=0;runBlend=0;locomotion=false;stopPlan=null;clipTime=0;transformStart=null;pendingTransform=false;gestureRecovery=false;bodyResidual=0;gaitDirection=1;
     queuedAction=null;
     state.action=options.action||'idle';state.speed=options.speed??1;state.transform=0;state.transformTarget=0;state.mode='robot';state.elapsed=0;
     lastAction=state.action;rig.wheels.forEach(w=>w.rotation.set(0,0,0));
@@ -267,12 +381,13 @@ export function createMotion(root,rig,state){
   function seekTransform(progress){
     vehicle.reset();
     neutralMechanisms();gaitBlend=0;runBlend=0;velocity=0;turnVelocity=0;locomotion=false;stopPlan=null;clipTime=0;state.action='idle';
-    freshFeet();standing(0,true);captureTransform();state.transform=clamp(progress,0,1);state.transformTarget=state.transform;pendingTransform=false;
+    freshFeet();standing(0,true);captureTransform();state.transform=clamp(progress,0,1);state.transformTarget=state.transform;pendingTransform=false;gestureRecovery=false;bodyResidual=0;
     poseTransform(state.transform);
   }
   function update(dt,input={}){
     dt=clamp(dt,0,.05);time+=dt;state.elapsed=time;
     if(state.action!==lastAction){clipTime=0;lastAction=state.action;}
+    if(gestureRecovery&&queuedAction&&state.action==='idle'&&!footData.some(f=>f.recovery)&&footData.every(f=>f.stance&&f.plant.distanceTo(plantAt(f.side))<.002)&&j.hips.position.distanceTo(v3(0,REST_HEIGHT,0))<.01&&bodyResidual<.01){const next=queuedAction;queuedAction=null;gestureRecovery=false;setAction(next);}
     if(state.transform>0||(state.transformTarget===1&&!pendingTransform)){
       velocity=0;turnVelocity=0;gaitBlend=0;locomotion=false;
       if(!transformStart)captureTransform();
@@ -299,32 +414,40 @@ export function createMotion(root,rig,state){
     root.rotation.y+=turnVelocity*dt;
     root.position.addScaledVector(FRONT.clone().applyAxisAngle(UP,rootYaw()),velocity*dt);
     root.updateMatrixWorld(true);
-    const requested=!pendingTransform&&(state.action==='walk'||state.action==='run'||Math.abs(targetVelocity)>.01||Math.abs(turnVelocity)>.05);
+    const requested=!pendingTransform&&!gestureRecovery&&(state.action==='walk'||state.action==='run'||Math.abs(targetVelocity)>.01||Math.abs(turnVelocity)>.05);
     plannedPeriod=(kind==='run'?.86:1.14)/Math.pow(state.speed,kind==='run'?.8:.85);
     if(requested){
-      if(!locomotion){locomotion=true;stopPlan=null;runBlend=kind==='run'?1:0;period=plannedPeriod;}
+      if(!locomotion){
+        for(const f of footData){
+          f.plant.addScaledVector(FRONT.clone().applyAxisAngle(UP,f.yaw),f.stepOffset||0);f.stepOffset=0;f.stance=true;f.landing.copy(f.plant);
+        }
+        locomotion=true;stopPlan=null;runBlend=kind==='run'?1:0;period=plannedPeriod;
+      }
       if(stopPlan)stopPlan=null;
-    }else if(locomotion&&!stopPlan)stopPlan={serials:footData.map(f=>f.serial),frozen:false};
+    }else if(locomotion&&!stopPlan)stopPlan={frozen:false};
     const runTarget=state.action==='run'&&requested?1:0;
     runBlend=damp(runBlend,runTarget,8,dt);
-    const targetPeriod=plannedPeriod;
+    const targetPeriod=stopPlan?Math.min(.63,period):plannedPeriod;
     period=damp(period,targetPeriod,12,dt);
-    if(stopPlan&&!stopPlan.frozen&&Math.abs(velocity)<.035&&footData.every((f,i)=>f.serial>stopPlan.serials[i]&&f.stance))stopPlan.frozen=true;
+    if(stopPlan&&!stopPlan.frozen&&Math.abs(velocity)<.14&&footData.every(f=>f.stance&&f.plant.distanceTo(plantAt(f.side))<.15))stopPlan.frozen=true;
     const active=locomotion&&!stopPlan?.frozen;
     gaitBlend=damp(gaitBlend,active?1:0,active?6:10,dt);
     if(active)phase+=dt/period;
-    if(stopPlan?.frozen&&gaitBlend<.002){gaitBlend=0;locomotion=false;stopPlan=null;}
+    if(stopPlan?.frozen&&gaitBlend<.10){
+      gaitBlend=0;locomotion=false;stopPlan=null;
+      if(footData.some(f=>!f.stance||f.plant.distanceTo(plantAt(f.side))>.002))gestureRecovery=true;
+    }
     if(gaitBlend>.0001||locomotion){
       const cycle=2*Math.PI*phase;
-      const walkY=1.855+.025*Math.cos(2*cycle),runY=1.81+.14*Math.cos(2*cycle-4*Math.PI*.43);
-      j.hips.position.set(.025*Math.sin(cycle)*gaitBlend,mix(REST_HEIGHT,mix(walkY,runY,runBlend),gaitBlend),0);
+      const walkY=1.855+.025*Math.cos(2*cycle),runY=1.79+.105*Math.cos(2*cycle-4*Math.PI*.43);
+      j.hips.position.lerp(v3(-mix(.025,.059,runBlend)*Math.cos(cycle-1.05)*gaitBlend,mix(REST_HEIGHT,mix(walkY,runY,runBlend),gaitBlend),.038*runBlend*gaitBlend),1-Math.exp(-30*dt));
       upperPose(dt);root.updateMatrixWorld(true);
-      feetPose(dt,mix(.64,.36,runBlend),Math.abs(velocity)>.02,!!stopPlan?.frozen);
+      feetPose(dt,mix(.64,.36,runBlend),!!stopPlan?.frozen);
     }else{
       standing(dt);
       if(handAction){clipTime+=dt;if((state.action==='wave'&&clipTime>4.65)||(state.action==='punch'&&clipTime>2.15))setAction('idle');}
     }
-    if(pendingTransform&&!locomotion&&gaitBlend===0&&Math.abs(velocity)<.005){
+    if(pendingTransform&&!gestureRecovery&&!locomotion&&gaitBlend===0&&Math.abs(velocity)<.005&&footData.every(f=>f.stance&&!f.recovery&&f.plant.distanceTo(plantAt(f.side))<.004)&&j.hips.position.distanceTo(v3(0,REST_HEIGHT,0))<.01&&bodyResidual<.01){
       pendingTransform=false;captureTransform();state.transform=Number.EPSILON;
     }
     state.mode='robot';state.inTransition=pendingTransform;state.velocity=velocity;state.phaseLabel='';
@@ -345,5 +468,6 @@ export function createMotion(root,rig,state){
       hipY:j.hips.position.y,feet,hands,torsoAngles:eulerArray(j.torso),pelvisAngles:eulerArray(j.hips),clipTime,gaitBlend,runBlend};
   }
   reset();
-  return {update,reset,setAction,setTransformTarget,seekTransform,inspect,road:vehicle.road,duration:TRANSFORM_SECONDS};
+  return {update,reset,setAction,setTransformTarget,seekTransform,inspect,road:vehicle.road,duration:TRANSFORM_SECONDS,
+    get active(){return state.transformTarget!==state.transform||state.transform>0&&state.transform<1||pendingTransform||gestureRecovery||locomotion||gaitBlend>.001||Math.abs(velocity)>.005||Math.abs(turnVelocity)>.01||bodyResidual>.003||state.transform<1&&(state.action==='walk'||state.action==='run'||state.action==='wave'||state.action==='punch'||state.action==='idle'&&!state.reducedMotion);}};
 }

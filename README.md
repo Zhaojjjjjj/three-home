@@ -1,6 +1,6 @@
 # three-home · 擎天柱与美式长头牵引车
 
-可在浏览器实时操纵的红蓝程序化机甲。长引擎盖包住发动机舱，前轮拱盖住转向轮，驾驶室后接卧铺与双后桥。变形时这些部件和机器人共用同一套骨架，近看可追踪胸窗、背甲和轮组如何归位。没有隐藏的第二辆车，也不含挂车。
+可在浏览器实时操纵的红蓝程序化机甲。长引擎盖、卧铺驾驶室、双后桥与机器人共用同一套骨架，近看可追踪胸窗、背甲和轮组如何归位。卡车可单独驾驶，也可在停车后挂上独立的双轴货厢；货厢不是从机器人身上变出来的。
 
 纯前端、零构建。Three.js r186 和 OrbitControls 均在 `vendor/`，程序化车身和材质配合[随项目交付的 CC0 实拍机库与 HDR 光照](assets/README.md)，不需要 CDN、账号、密钥或付费服务。通过本地 HTTP 服务可离线使用。
 
@@ -20,19 +20,24 @@ python3 -m http.server 8000
 - **变形**：机器人与牵引车双向变形；变形中可反向。卡车可行驶，点击动作按钮会回到机器人后执行动作。
 - **相机**：拖拽旋转，滚轮或双指缩放，可重置视角或开关移动跟随。
 - **卡车设备**：变形到位后，点击画布上的「车灯」「双闪」「雨刷」，也可用 `L`、`H`、`V`。转弯时两前轮偏转、对应侧灯闪烁；驻车打方向不会让车辆原地旋转。前进时按后退先制动，再倒车；松开油门会滑行减速。
+- **挂车**：首次点击「挂接货厢」会把双轴货厢配置在牵引座上。行驶时厢体绕牵引销转动；停车可开双扇后门观察厢内，关门后才能继续行驶。点击「摘下货厢」，等两侧支腿落地再驶离或变形。货厢留在原位，下次需要倒车对准牵引销才能重挂。
 - **观察**：整体、正面、背部，以及随形态切换的头部／驾驶室特写。可自由旋转查看轮拱、油箱、排气管和车身接缝。手机端保留主要控件和独立观看区域。
 
 ## 动作与机构
 
-`src/optimus.js` 创建唯一的零件层级，`src/motion.js` 驱动同一层级。变形通过装甲解锁、收头折臂、下蹲与前轴部署、逐腿展开车架、后轴承重、车门与车顶闭合完成；反向使用相同路径。零件不会通过缩放、透明交叉渐变或另一套整车替换。
+`src/optimus.js` 创建唯一的机器人／车头零件层级，`src/motion.js` 驱动同一层级。变形分为卸锁降重心、收头折臂、车轴承重、双梁后展、引擎盖与驾驶室闭合；反向使用相同路径。零件不会通过缩放、透明交叉渐变或另一套整车替换。
 
 行走和跑步以世界坐标中的足部支撑点驱动固定长度双连杆 IK；足跟和前掌滚动、摆腿与骨盆轨迹共同完成落脚、承重和蹬离。跑步包含短暂腾空与屈膝落地。挥手包含张掌与手腕朝向，出拳包含蓄力、骨盆和躯干转动及回收。
 
 这是原创程序化机构与关节动画，不是电影原版精模、物理动力学仿真或专业动作捕捉资产。
 
-## 当前版本截图与验收
+## 动作与货厢精修
 
-[当前版本的 171 项浏览器、动作与机械检查](docs/film-evidence/checks.json)。车辆灯光、雨刷、前轮转向和制动另由 `tests/road_test.py` 检查。
+当前版本的[变形、跑步、出拳实录与挂车截图](docs/yard-evidence/README.md)。下方两组是前两版的资料，供对比使用。
+
+## 上一版造型截图与验收
+
+[上一版的 171 项浏览器、动作与机械检查](docs/film-evidence/checks.json)。车辆灯光、雨刷、前轮转向和制动另由 `tests/road_test.py` 检查。
 
 [机器人](docs/film-evidence/robot.jpg) · [面罩特写](docs/film-evidence/portrait.jpg) · [牵引车](docs/film-evidence/tractor.jpg) · [侧面](docs/film-evidence/profile.jpg) · [驾驶室](docs/film-evidence/cab.jpg) · [手机](docs/film-evidence/mobile-tractor.jpg)。图片为程序运行时的浏览器截图，不是预渲染背景。可与[改造前的机器人](docs/motion-evidence/ui-desktop.png)和[卡车](docs/motion-evidence/ui-desktop-truck.png)对照。
 
@@ -53,6 +58,7 @@ python3 -m pip install playwright Pillow
 python3 -m playwright install chromium
 python3 -B tests/motion_contract.py
 python3 -B tests/road_test.py
+python3 -B tests/freight_test.py
 python3 -B tests/record_motion.py
 # 使用本机 Chrome 时：CHROME=/path/to/chrome python3 -B tests/motion_contract.py
 # 只查机构：python3 -B tests/motion_contract.py --sections rig
@@ -75,6 +81,7 @@ src/optimus.js              唯一机器人／牵引车零件层级
 src/robot-body.js           头雕、机械核心与四肢装甲
 src/coachwork.js            车身钣金、轮拱、附件与折叠端点
 src/road.js                 车辆运动、转向与灯光雨刷
+src/freight.js              独立货厢、支腿、门铰链与牵引销运动
 src/studio.js               机库布景、灯光与承影地面
 src/kinematics.js           固定长度腿部 IK、足底滚动
 src/motion.js               动作、世界足部约束和双向变形

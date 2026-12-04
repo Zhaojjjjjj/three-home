@@ -36,18 +36,22 @@
         <button data-road="headlamps" aria-pressed="false" title="切换前照灯（L）">车灯</button>
         <button data-road="hazards" aria-pressed="false" title="切换危险警示灯（H）">双闪</button>
         <button data-road="wipers" aria-pressed="false" title="切换风挡雨刷（V）">雨刷</button>
+        <button id="freightBtn" aria-pressed="false">挂接货厢</button>
+        <button id="doorsBtn" aria-pressed="false" hidden>开厢门</button>
+        <button data-move="brake" aria-label="驻车制动" title="按住制动">制动</button>
+        <span id="yardNote" role="status" aria-live="polite"></span>
       </div>
       <div id="err" role="alert" hidden></div>
     </section>
   </main>
   <footer class="console-deck">
-    <div class="action-controls"><span class="section-label">动作控制</span><div class="actions" role="group" aria-label="动作">
+    <div class="action-controls"><span class="section-label">动作控制</span><div class="actions" role="group" aria-label="动作" aria-describedby="actionNote">
       <button data-action="idle" aria-pressed="true">待机</button><button data-action="walk" aria-pressed="false">行走</button><button data-action="run" aria-pressed="false">奔跑</button><button data-action="wave" aria-pressed="false">挥手</button><button data-action="punch" aria-pressed="false">出拳</button>
-      <button id="transformBtn" class="transform" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h13m-4-3 4 3-4 3M17 14H4m4-3-4 3 4 3"/></svg><span>变形 · 卡车</span></button>
-    </div></div>
+      <button id="transformBtn" class="transform" aria-pressed="false" aria-describedby="actionNote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h13m-4-3 4 3-4 3M17 14H4m4-3-4 3 4 3"/></svg><span>变形 · 卡车</span></button>
+    </div><span id="actionNote" role="status" aria-live="polite"></span></div>
     <div class="drive-controls"><div class="pad" role="group" aria-label="移动控制">
       <button data-move="forward" class="up" aria-label="前进">↑</button><button data-move="left" class="left" aria-label="左转">←</button><button data-move="back" class="down" aria-label="后退">↓</button><button data-move="right" class="right" aria-label="右转">→</button>
-    </div><div class="speed-control"><label for="speed">移动速度 <output id="speedVal" for="speed">1.0×</output></label><input id="speed" aria-label="移动速度" type="range" min="0.4" max="2.2" step="0.1" value="1"><div class="camera-controls"><button id="camBtn">重置视角</button><button id="followBtn" aria-pressed="true">跟随：开</button></div></div></div>
+    </div><div class="speed-control"><label for="speed">移动速度 <output id="speedVal" for="speed">1.0×</output></label><input id="speed" aria-label="移动速度" type="range" min="0.4" max="2.2" step="0.1" value="1"><div class="camera-controls"><button id="camBtn">重置视角</button><button id="followBtn" aria-pressed="true">跟随：开</button><button id="pauseBtn" aria-pressed="false">暂停</button></div></div></div>
     <div class="keyboard-hint"><span>W A S D <small>移动与转向</small></span><span>SPACE <small id="spaceHint">出拳</small></span><p id="modeHint">动作可原地预览，按住方向键即可移动</p></div>
   </footer>
   <script>const showError=m=>{const e=document.getElementById('err');e.hidden=false;e.textContent='场景未能正常运行：'+m;document.getElementById('loading').hidden=true;};addEventListener('error',e=>showError(e.message||'资源加载失败'));addEventListener('unhandledrejection',e=>showError(e.reason?.message||e.reason));</script>

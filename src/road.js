@@ -58,5 +58,5 @@ export function createRoadEquipment(rig,materials) {
     for(const pivot of rig.mechanisms.wipers) pivot.rotation.z=(pivot.userData.sweepSign??1)*1.19*(.5-.5*Math.cos(sweep*Math.PI*2));
   }
   function reset(){sweep=0;flash=0;for(const key of Object.keys(switches))switches[key]=false;}
-  return {switches,update,reset};
+  return {switches,update,reset,get active(){return switches.hazards||switches.wipers||sweep>0;}};
 }
