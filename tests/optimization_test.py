@@ -4,14 +4,12 @@ import asyncio
 import base64
 import io
 import json
-import os
 import sys
-from pathlib import Path
-
 sys.dont_write_bytecode = True
 from motion_contract import URL, ready, launch_options, capture_url
+from qa_output import TestOutput
 
-OUT = Path(os.environ.get('MOTION_OUT', '/tmp/three-home-optimization'))
+OUT = None
 
 
 async def layout(page, check):
@@ -151,23 +149,31 @@ async def rendering(page, check):
 
 
 async def main(sections):
+    global OUT
+    with TestOutput('MOTION_OUT', 'optimization') as output:
+        OUT = output.path
+        return await _run(sections)
+
+
+async def _run(sections):
     from playwright.async_api import async_playwright
-    OUT.mkdir(parents=True, exist_ok=True)
     results = []
     def check(name, passed, evidence=None):
         results.append({'name': name, 'passed': bool(passed), 'evidence': evidence})
         print(('PASS ' if passed else 'FAIL ') + name + (': ' + json.dumps(evidence, ensure_ascii=False) if evidence else ''), flush=True)
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(**launch_options())
-        page = await browser.new_page(viewport={'width': 1440, 'height': 900})
-        errors = []
-        page.on('pageerror', lambda e: errors.append(str(e)))
-        await ready(page)
-        for name, run in [('layout', layout), ('controls', controls), ('render', rendering)]:
-            if name in sections:
-                await run(page, check)
-        check('no page errors', not errors, errors)
-        await browser.close()
+        try:
+            page = await browser.new_page(viewport={'width': 1440, 'height': 900})
+            errors = []
+            page.on('pageerror', lambda e: errors.append(str(e)))
+            await ready(page)
+            for name, run in [('layout', layout), ('controls', controls), ('render', rendering)]:
+                if name in sections:
+                    await run(page, check)
+            check('no page errors', not errors, errors)
+        finally:
+            await browser.close()
     (OUT / 'optimization-report.json').write_text(json.dumps(results, ensure_ascii=False, indent=2) + '\n')
     return int(any(not row['passed'] for row in results))
 

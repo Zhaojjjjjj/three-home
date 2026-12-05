@@ -4,13 +4,12 @@ import base64
 import io
 import json
 import os
-from pathlib import Path
 
 from playwright.async_api import async_playwright
+from qa_output import TestOutput
 
-ROOT = Path(__file__).resolve().parents[1]
 URL = os.environ.get('VIEWER_URL', 'http://127.0.0.1:8000/')
-OUT = Path(os.environ.get('DETAIL_OUT', '/tmp/three-home-qa.4wThWJ/detail-agent'))
+OUT = None
 CHROME = os.environ.get('CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 
 
@@ -21,6 +20,13 @@ def launch_options():
 
 
 async def check():
+    global OUT
+    with TestOutput('DETAIL_OUT', 'detail') as output:
+        OUT = output.path
+        await _check()
+
+
+async def _check():
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(**launch_options())
         try:

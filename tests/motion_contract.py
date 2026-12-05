@@ -3,9 +3,10 @@
 Example (no packages are installed by this script)::
     PYTHONPATH="$PI_SCRATCH_DIR/qa-python" /opt/homebrew/bin/python3 tests/motion_contract.py
 
-VIEWER_URL, CHROME, MOTION_OUT, MOTION_TIMEOUT_MS, MOTION_GAIT_SECONDS (5..7),
-MOTION_HEADLESS and MOTION_TRANSFORM_TIMEOUT override local defaults. Outputs are
-runtime evidence only; a passing report is NOT a visual animation approval.
+VIEWER_URL, CHROME, MOTION_OUT (optional parent), MOTION_TIMEOUT_MS,
+MOTION_GAIT_SECONDS (5..7), MOTION_HEADLESS and MOTION_TRANSFORM_TIMEOUT override
+local defaults. Outputs are temporary unless KEEP_TEST_MEDIA=1; a passing report
+is NOT a visual animation approval.
 """
 import argparse
 import asyncio
@@ -16,12 +17,12 @@ import os
 import sys
 import traceback
 from datetime import datetime, timezone
-from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-ROOT = Path(__file__).resolve().parents[1]
+from qa_output import TestOutput
+
 URL = os.environ.get('VIEWER_URL', 'http://127.0.0.1:8000/')
-OUT = Path(os.environ.get('MOTION_OUT', str(ROOT / 'docs/motion-evidence'))).resolve()
+OUT = None
 READY_TIMEOUT = int(os.environ.get('MOTION_TIMEOUT_MS', '30000'))
 TRANSFORM_TIMEOUT = float(os.environ.get('MOTION_TRANSFORM_TIMEOUT', '14'))
 FPS = 60
@@ -677,9 +678,15 @@ async def ui_contract(browser, report):
 
 
 async def main(sections):
+    global OUT
+    with TestOutput('MOTION_OUT', 'motion-contract') as output:
+        OUT = output.path
+        return await _run(sections)
+
+
+async def _run(sections):
     from playwright.async_api import async_playwright
     report = Report()
-    OUT.mkdir(parents=True, exist_ok=True)
     try:
         async with async_playwright() as p:
             browser = await p.chromium.launch(**launch_options())

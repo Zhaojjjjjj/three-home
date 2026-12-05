@@ -1,18 +1,18 @@
 """Real-rig regressions for reverse release and gesture support handoffs.
 
 Uses the production page and the existing contract observer; no animation doubles.
-Set MOTION_OUT to a temporary evidence directory before running. --core selects
+MOTION_OUT selects an optional parent directory; output is temporary unless
+KEEP_TEST_MEDIA=1. --core selects
 only the three original 60 Hz reproductions; default adds dt/cancellation sweeps.
 """
 import argparse
 import asyncio
 import json
 import math
-import os
 import sys
-from pathlib import Path
 
 from motion_contract import INSTALL_OBSERVER, Report, launch_options, ready
+from qa_output import TestOutput
 
 
 RUN = r"""({hz,speed,lead,kind,exact}) => {
@@ -198,9 +198,12 @@ async def ui_recovery_case(page, report):
 
 
 async def main(core, kinds=None):
+    with TestOutput('MOTION_OUT', 'motion-regression') as output:
+        return await _run(core, kinds, output.path)
+
+
+async def _run(core, kinds, out):
     from playwright.async_api import async_playwright
-    out = Path(os.environ['MOTION_OUT']).resolve()
-    out.mkdir(parents=True, exist_ok=True)
     report = Report()
     rows = []
     async with async_playwright() as p:

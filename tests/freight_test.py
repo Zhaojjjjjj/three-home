@@ -1,13 +1,22 @@
 """End-to-end test of optional freight configuration and fifth-wheel articulation."""
 import asyncio
 import os
-from pathlib import Path
 
 from playwright.async_api import async_playwright
 from motion_contract import framed, launch_options, ready
+from qa_output import TestOutput
+
+OUT = None
 
 
 async def run():
+    global OUT
+    with TestOutput('FREIGHT_OUT', 'freight') as output:
+        OUT = output.path
+        await _run()
+
+
+async def _run():
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(**launch_options())
         try:
@@ -32,7 +41,7 @@ async def run():
             await page.evaluate(tick, [64, {'forward':True}])
             assert await page.evaluate('viewer.freight.doors.every(door=>Math.abs(door.rotation.y)>2.0) && viewer.motion.road.velocity===0')
             if os.environ.get('FREIGHT_OUT'):
-                output=Path(os.environ['FREIGHT_OUT']);output.mkdir(exist_ok=True,parents=True)
+                output=OUT
                 await page.evaluate("viewer.viewPreset('cargo',true)")
                 await page.screenshot(path=str(output / 'interior.jpg'),type='jpeg', quality=90)
             await page.get_by_role('button', name='关厢门', exact=True).click(); await page.evaluate(tick, [65, {}])
@@ -49,7 +58,7 @@ async def run():
                     return corners;});}''')
                 assert all(framed({'corners': corners}) for corners in projected), (width, view, projected)
                 if os.environ.get('FREIGHT_OUT'):
-                    out = Path(os.environ['FREIGHT_OUT']);out.mkdir(exist_ok=True,parents=True)
+                    out = OUT
                     await page.screenshot(path=str(out / (filename+'.jpg')),type='jpeg', quality=90)
             await page.evaluate(tick, [48, {'forward':True,'left':True}])
             turn = await page.evaluate(info)

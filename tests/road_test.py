@@ -1,13 +1,22 @@
 """Exercise the tractor through the same switches, rig and motion used by the viewer."""
 import asyncio
 import os
-from pathlib import Path
 
 from playwright.async_api import async_playwright
 from motion_contract import launch_options, ready
+from qa_output import TestOutput
+
+OUT = None
 
 
 async def check():
+    global OUT
+    with TestOutput('FILM_OUT', 'road') as output:
+        OUT = output.path
+        await _check()
+
+
+async def _check():
     async with async_playwright() as playwright:
         browser = await playwright.chromium.launch(**launch_options())
         try:
@@ -56,7 +65,7 @@ async def check():
             assert not await lamp.is_visible()
             assert not errors, errors
             if os.environ.get('FILM_OUT'):
-                output = Path(os.environ['FILM_OUT']); output.mkdir(exist_ok=True, parents=True)
+                output = OUT
                 for width,height,mode,view,name in ((1440,900,0,'overall','robot'),(1440,900,0,'back','back'),(1440,900,0,'head','portrait'),(1440,900,1,'overall','tractor'),(1440,900,1,'side','profile'),(1440,900,1,'head','cab'),(390,844,0,'overall','mobile-robot'),(390,844,1,'overall','mobile-tractor')):
                     await page.set_viewport_size({'width':width,'height':height})
                     await page.evaluate('([transform,view])=>viewer.reset({transform,view})', [mode,view])

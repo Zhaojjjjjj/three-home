@@ -127,12 +127,14 @@ controls.addEventListener('start',()=>{cameraTween=null;autoFrame=false;interact
 controls.addEventListener('end',()=>{interacting=false;wake();});
 controls.addEventListener('change',wake);
 const input={forward:false,back:false,left:false,right:false,brake:false},keys=new Set(),held=new Set(),releaseHolds=[];
+let actionForward=false;
 function updateInput(){
-  input.forward=keys.has('KeyW')||keys.has('ArrowUp')||held.has('forward');input.back=keys.has('KeyS')||keys.has('ArrowDown')||held.has('back');
+  input.back=keys.has('KeyS')||keys.has('ArrowDown')||held.has('back');
+  input.forward=keys.has('KeyW')||keys.has('ArrowUp')||held.has('forward')||actionForward&&!input.back&&!motion.recovering;
   input.left=keys.has('KeyA')||keys.has('ArrowLeft')||held.has('left');input.right=keys.has('KeyD')||keys.has('ArrowRight')||held.has('right');
   input.brake=(keys.has('Space')||held.has('brake')) && onRoad();
 }
-function resetInput(){keys.clear();releaseHolds.forEach(release=>release());held.clear();updateInput();wake();}
+function resetInput(){actionForward=false;keys.clear();releaseHolds.forEach(release=>release());held.clear();updateInput();wake();}
 function syncStatus(){
   const transforming=state.transform>0&&state.transform<1||state.transformTarget!==state.transform;
   const truck=onRoad();
@@ -146,7 +148,7 @@ function syncStatus(){
   setText(transformLabel,state.transformTarget===1?'变回机器人':'变形 · 卡车');
   setText(followButton,state.follow?'跟随：开':'跟随：关');setPressed(followButton,state.follow);
   setText(detailLabel,truck?'驾驶室':'头部');
-  setText(spaceHint,truck?'制动':'出拳');setText(modeHint,truck?'L 车灯 · H 双闪 · V 雨刷':'动作可原地预览，按住方向键即可移动');
+  setText(spaceHint,truck?'制动':'出拳');setText(modeHint,truck?'L 车灯 · H 双闪 · V 雨刷':'点击行走/奔跑前进 · 方向键可接管');
   if(roadPanel.hidden===truck){if(!truck&&roadPanel.contains(document.activeElement))transformButton.focus();roadPanel.hidden=!truck;}
   actionButtons.forEach(button=>{
     const locked=freight.attached;
@@ -193,7 +195,16 @@ doorsButton.addEventListener('click',()=>{
   freight.open=!freight.open;setText(yardNote,freight.open?'厢门开启 · 驻车制动':'厢门关闭后解除制动');
   viewPreset(freight.open?'cargo':'overall');syncStatus();dirty=true;shadowDirty=true;wake();
 });
-function action(name){if(!freeTractor())return;motion.setAction(name);if(state.view==='head'&&state.transform>0)viewPreset('overall');syncStatus();wake();}
+function chooseAction(name,drive){
+  if(!freeTractor())return;
+  motion.setAction(name);
+  actionForward=drive&&!paused&&!keys.size&&!held.size&&(name==='walk'||name==='run');
+  updateInput();
+  if(state.view==='head'&&state.transform>0)viewPreset('overall');syncStatus();wake();
+}
+function action(name){chooseAction(name,true);}
+function programmaticAction(name){chooseAction(name,false);}
+function handoffActionDrive(){if(actionForward){actionForward=false;updateInput();}}
 function setTransformTarget(target){
   if(!target&&!freeTractor())return;
   const endpoint=state.transform===0||state.transform===1;motion.setTransformTarget(target);
@@ -204,7 +215,7 @@ actionButtons.forEach(b=>b.addEventListener('click',()=>action(b.dataset.action)
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>viewPreset(b.dataset.view)));
 transformButton.addEventListener('click',()=>setTransformTarget(state.transformTarget===1?0:1));
 document.querySelector('#camBtn').addEventListener('click',()=>viewPreset('overall',true,true));
-function setPaused(value){paused=value;lastTime=performance.now();syncStatus();wake();}
+function setPaused(value){if(value)resetInput();paused=value;lastTime=performance.now();syncStatus();wake();}
 pauseButton.addEventListener('click',()=>setPaused(!paused));
 followButton.addEventListener('click',()=>{
   state.follow=!state.follow;
@@ -216,14 +227,14 @@ addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,textarea,select,[contenteditable=true]'))return;
   const accessory=({KeyL:'headlamps',KeyH:'hazards',KeyV:'wipers'})[e.code];
   if(onRoad()&&accessory){if(!e.repeat)toggleRoad(accessory);return;}
-  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(onRoad()){keys.add(e.code);updateInput();wake();}else if(!e.repeat && state.transform===0)action('punch');return;}
-  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();keys.add(e.code);updateInput();wake();}
+  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(onRoad()){handoffActionDrive();keys.add(e.code);updateInput();wake();}else if(!e.repeat && state.transform===0)action('punch');return;}
+  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();handoffActionDrive();keys.add(e.code);updateInput();wake();}
 });
 addEventListener('keyup',e=>{keys.delete(e.code);updateInput();wake();});addEventListener('blur',resetInput);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput();else{lastTime=performance.now();wake();}});
 document.querySelectorAll('[data-move]').forEach(b=>{
   const pointers=new Set(),heldKeys=new Set();
-  const sync=()=>{const active=pointers.size>0||heldKeys.size>0;held[active?'add':'delete'](b.dataset.move);b.classList.toggle('on',active);updateInput();wake();};
+  const sync=()=>{const active=pointers.size>0||heldKeys.size>0;if(active)handoffActionDrive();held[active?'add':'delete'](b.dataset.move);b.classList.toggle('on',active);updateInput();wake();};
   const release=()=>{pointers.clear();heldKeys.clear();sync();};releaseHolds.push(release);
   b.addEventListener('pointerdown',e=>{e.preventDefault();if(e.button!==0||b.disabled)return;if(e.isTrusted)b.setPointerCapture(e.pointerId);pointers.add(e.pointerId);sync();});
   ['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(event=>b.addEventListener(event,e=>{pointers.delete(e.pointerId);sync();}));
@@ -270,27 +281,31 @@ function draw(dt=0,force=false,cameraDt=dt){
   key.target.position.copy(root.position);
   if(freight.attached){key.target.position.lerp(vanCenter,.55);key.target.position.y=0;}
   key.position.copy(key.target.position).add(keyOffset);
-  if(Math.hypot(camera.position.x-backdrop.position.x,camera.position.z-backdrop.position.z)>26){backdrop.position.x=camera.position.x;backdrop.position.z=camera.position.z;}
   const tractorFloor=truckCenter.clone().applyAxisAngle(unitY,root.rotation.y).add(root.position);
   contact.position.x=onRoad()?tractorFloor.x:currentFocus.x;contact.position.z=onRoad()?tractorFloor.z:currentFocus.z;
   contact.rotation.set(-Math.PI/2,0,-root.rotation.y);contact.scale.set(1,1+state.transform*1.2,1);
   vanContact.visible=freight.introduced;if(vanCenter){vanContact.position.set(vanCenter.x,.002,vanCenter.z);vanContact.rotation.set(-Math.PI/2,0,-freight.group.rotation.y);}
   syncStatus();
   const damping=controls.update();
+  backdrop.position.copy(camera.position);
   const motionActive=motion.active ?? (state.transformTarget!==state.transform || state.action!=='idle' || state.mode==='robot'&&!state.reducedMotion);
   const nowActive=freight.active===true || cameraTween!==null || interacting || Object.values(input).some(Boolean) || Math.abs(motion.road.velocity)>.001 || Math.abs(motion.road.steer)>.002 || onRoad()&&equipment.active || motionActive;
   const active=nowActive||damping||changed;
   if(force||changed||dirty||active)renderScene();
   return paused?cameraTween!==null||interacting||damping:active;
 }
-function advance(dt,commands,force=false){motion.update(dt,freight.driveLocked?{brake:true}:commands);return draw(dt,force);}
+function advance(dt,commands,force=false){
+  if(freight.driveLocked)handoffActionDrive();
+  motion.update(dt,freight.driveLocked?{brake:true}:commands);
+  return draw(dt,force);
+}
 function step(dt,override={}){advance(dt,override,true);return motion.inspect();}
 function reset(options={}){
   freight.reset();setText(yardNote,'');motion.reset(options);equipment.reset();state.follow=options.follow??true;state.view=options.view||'overall';cameraTween=null;resetInput();dirty=true;shadowDirty=true;
   speed.value=String(state.speed);document.querySelector('#speedVal').textContent=state.speed.toFixed(1)+'×';
   lastFocus.copy(focus());viewPreset(state.view,true);draw(0);return motion.inspect();
 }
-function seekTransform(progress){if(progress===1||freeTractor())motion.seekTransform(progress);draw(0,true);return motion.inspect();}
+function seekTransform(progress){resetInput();if(progress===1||freeTractor())motion.seekTransform(progress);draw(0,true);return motion.inspect();}
 function frame(now){
   frameHandle=null;inFrame=true;
   const dt=Math.min((now-lastTime)/1000,.05);lastTime=now;
@@ -303,5 +318,5 @@ function frame(now){
 }
 window.viewer={THREE,scene,root,rig,robot:rig,truck:{group:rig.group,wheels:rig.wheels},freight,motion,state,camera,controls,renderer,materials:M,viewPreset,
   get renderStats(){return {...renderStats};},
-  pause(){setPaused(true);},resume(){setPaused(false);},step,reset,seekTransform,setAction:action,setTransformTarget,inspect:motion.inspect,ready:false};
+  pause(){setPaused(true);},resume(){setPaused(false);},step,reset,seekTransform,setAction:programmaticAction,setTransformTarget,inspect:motion.inspect,ready:false};
 reset();wake();

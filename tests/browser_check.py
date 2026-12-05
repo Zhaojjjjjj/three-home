@@ -1,7 +1,7 @@
 """Compatibility entry point for the continuous-rig acceptance suite.
 
 Historical shape-only results remain in docs/evidence/. New checks and evidence
-are maintained by motion_contract.py in docs/motion-evidence/.
+are managed in a temporary run directory by motion_contract.py.
 """
 import runpy
 import sys

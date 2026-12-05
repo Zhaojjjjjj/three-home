@@ -469,5 +469,6 @@ export function createMotion(root,rig,state){
   }
   reset();
   return {update,reset,setAction,setTransformTarget,seekTransform,inspect,road:vehicle.road,duration:TRANSFORM_SECONDS,
+    get recovering(){return gestureRecovery;},
     get active(){return state.transformTarget!==state.transform||state.transform>0&&state.transform<1||pendingTransform||gestureRecovery||locomotion||gaitBlend>.001||Math.abs(velocity)>.005||Math.abs(turnVelocity)>.01||bodyResidual>.003||state.transform<1&&(state.action==='walk'||state.action==='run'||state.action==='wave'||state.action==='punch'||state.action==='idle'&&!state.reducedMotion);}};
 }

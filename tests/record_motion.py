@@ -4,8 +4,8 @@
     ... tests/record_motion.py --clips transform-side,run-front
     ... tests/record_motion.py --clips wave --views side
 
-Shared overrides: VIEWER_URL, CHROME, MOTION_OUT, MOTION_TIMEOUT_MS,
-MOTION_HEADLESS. Recorder overrides: FFMPEG, FFPROBE, MOTION_CLIPS,
+Shared overrides: VIEWER_URL, CHROME, MOTION_OUT (optional parent), MOTION_TIMEOUT_MS,
+MOTION_HEADLESS, KEEP_TEST_MEDIA=1 to retain this run. Recorder overrides: FFMPEG, FFPROBE, MOTION_CLIPS,
 MOTION_VIEWS, MOTION_CRF (18), MOTION_PRESET (medium), MOTION_RECORD_SPEED (1).
 The fixed 960x720 canvas is rendered by viewer.step(1/24, input). Fourfold slow
 clips use setpts on the encoded original; no generated in-between poses/frames.
@@ -25,8 +25,10 @@ from pathlib import Path
 
 # Importing the shared API probe must not add __pycache__ files to the repository.
 sys.dont_write_bytecode = True
-from motion_contract import OUT, URL, launch_options, ready, capture_url
+from motion_contract import URL, launch_options, ready, capture_url
+from qa_output import TestOutput
 
+OUT = None
 FPS = 24
 SIZE = (960, 720)
 FFMPEG = os.environ.get('FFMPEG', '/opt/homebrew/bin/ffmpeg')
@@ -138,15 +140,17 @@ async def record_clip(page, action, view):
     if abs(initial['inspect']['time']) > 1e-8:
         raise RuntimeError('reset() did not reset deterministic motion time to zero')
     temporary = scratch_path('.mp4')
-    proc = await asyncio.create_subprocess_exec(FFMPEG, '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
-                                               '-f', 'image2pipe', '-vcodec', 'mjpeg', '-framerate', str(FPS), '-i', 'pipe:0',
-                                               '-vf', 'scale=in_range=full:out_range=limited,format=yuv420p',
-                                               *encoding_args(), '-r', str(FPS), str(temporary),
-                                               stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
-    stderr_task = asyncio.create_task(proc.stderr.read())
+    proc = None
+    stderr_task = None
     count, telemetry, hashes, encoded = 0, [], set(), None
     schedule = frame_schedule(action)
     try:
+        proc = await asyncio.create_subprocess_exec(FFMPEG, '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
+                                                    '-f', 'image2pipe', '-vcodec', 'mjpeg', '-framerate', str(FPS), '-i', 'pipe:0',
+                                                    '-vf', 'scale=in_range=full:out_range=limited,format=yuv420p',
+                                                    *encoding_args(), '-r', str(FPS), str(temporary),
+                                                    stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+        stderr_task = asyncio.create_task(proc.stderr.read())
         for segment in schedule:
             target = segment['transformTarget']
             if target is not None:
@@ -194,13 +198,14 @@ async def record_clip(page, action, view):
         print(f'SAVED {final.name}: {count} frames, {encoded["duration"]:.3f}s', flush=True)
         return entry
     finally:
-        if proc.returncode is None:
-            if proc.stdin and not proc.stdin.is_closing():
-                proc.stdin.close()
-            proc.kill()
-            await proc.wait()
-        if not stderr_task.done():
-            await stderr_task
+        if proc is not None:
+            if proc.returncode is None:
+                if proc.stdin and not proc.stdin.is_closing():
+                    proc.stdin.close()
+                proc.kill()
+                await proc.wait()
+            if stderr_task is not None and not stderr_task.done():
+                await stderr_task
         if temporary.exists():
             temporary.unlink()
 
@@ -273,23 +278,20 @@ def save_manifest(manifest):
 
 
 async def main(args):
+    global OUT
+    with TestOutput('MOTION_OUT', 'motion-recording') as output:
+        OUT = output.path
+        return await _run(args)
+
+
+async def _run(args):
     from playwright.async_api import async_playwright
     chosen = choose_clips(args.clips, args.views.split(','))
-    OUT.mkdir(parents=True, exist_ok=True)
-    # Keep existing successful entries when only a subset is re-recorded.
-    previous = {}
     manifest_path = OUT / 'recording-manifest.json'
-    if manifest_path.exists():
-        try:
-            previous = json.loads(manifest_path.read_text())
-        except (ValueError, OSError):
-            pass
-    replacing = {f'{a}-{v}' + suffix for a, v in chosen for suffix in ('', '-slow')}
     manifest = {'generatedAt': datetime.now(timezone.utc).isoformat(), 'url': URL, 'fps': FPS, 'canvas': list(SIZE),
                 'requested': [f'{a}-{v}' for a, v in chosen], 'status': 'recording',
                 'visualReview': 'REQUIRED: parent must inspect videos; automatic encoding checks do not approve motion quality.',
-                'clips': [e for e in previous.get('clips', []) if e.get('name') not in replacing],
-                'failures': [], 'browserErrors': [], 'resourceFailures': []}
+                'clips': [], 'failures': [], 'browserErrors': [], 'resourceFailures': []}
     try:
         await command(FFMPEG, '-version')
         await command(FFPROBE, '-version')
@@ -332,7 +334,10 @@ async def main(args):
     failed = bool(manifest['failures'] or manifest['browserErrors'] or manifest['resourceFailures'])
     manifest['status'] = 'failed' if failed else 'recorded_pending_visual_review'
     save_manifest(manifest)
-    print(f'MANIFEST {manifest_path}', flush=True)
+    if os.environ.get('KEEP_TEST_MEDIA') == '1':
+        print(f'MANIFEST {manifest_path}', flush=True)
+    else:
+        print(f'MANIFEST {manifest_path.name} (temporary output is removed at exit)', flush=True)
     return 1 if failed else 0
 
 
