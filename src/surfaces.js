@@ -8,6 +8,14 @@ export function canvasTexture(width, height, draw, color = false) {
   t.anisotropy=4;return t;
 }
 
+export function disableFog(root) {
+  root.traverse(object=>{
+    if(!object.isMesh)return;
+    const materials=Array.isArray(object.material)?object.material:[object.material];
+    materials.forEach(material=>{material.fog=false;});
+  });
+}
+
 export function createSurfaces() {
   let seed=3811;
   const random=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646;};

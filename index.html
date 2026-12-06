@@ -52,7 +52,7 @@
     <div class="drive-controls"><div class="pad" role="group" aria-label="移动控制">
       <button data-move="forward" class="up" aria-label="前进">↑</button><button data-move="left" class="left" aria-label="左转">←</button><button data-move="back" class="down" aria-label="后退">↓</button><button data-move="right" class="right" aria-label="右转">→</button>
     </div><div class="speed-control"><label for="speed">移动速度 <output id="speedVal" for="speed">1.0×</output></label><input id="speed" aria-label="移动速度" type="range" min="0.4" max="2.2" step="0.1" value="1"><div class="camera-controls"><button id="camBtn">重置视角</button><button id="followBtn" aria-pressed="true">跟随：开</button><button id="pauseBtn" aria-pressed="false">暂停</button></div></div></div>
-    <div class="keyboard-hint"><span>W A S D <small>移动与转向</small></span><span>SPACE <small id="spaceHint">出拳</small></span><p id="modeHint">动作可原地预览，按住方向键即可移动</p></div>
+    <div class="keyboard-hint"><span>W A S D <small>移动与转向</small></span><span>SPACE <small id="spaceHint">出拳</small></span><p id="modeHint">行走/奔跑持续前进 · 方向键接管</p></div>
   </footer>
   <script>const showError=m=>{const e=document.getElementById('err');e.hidden=false;e.textContent='场景未能正常运行：'+m;document.getElementById('loading').hidden=true;};addEventListener('error',e=>showError(e.message||'资源加载失败'));addEventListener('unhandledrejection',e=>showError(e.reason?.message||e.reason));</script>
   <script type="module" src="./src/app.js"></script>

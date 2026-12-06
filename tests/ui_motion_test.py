@@ -13,6 +13,7 @@ async def check_button_drive(page):
       const originalRender=v.renderer.render;
       const originalRaf=window.requestAnimationFrame;
       const originalCancel=window.cancelAnimationFrame;
+      const initialHint=document.querySelector('#modeHint').textContent;
       v.pause();v.reset({action:'idle',view:'side'});v.renderer.render=()=>{};
       await new Promise(resolve=>{let frames=0;const settle=()=>{
         if(++frames===6)resolve();else originalRaf(settle);
@@ -28,17 +29,17 @@ async def check_button_drive(page):
         v.resume();
         const startWalk=v.root.position.toArray();
         document.querySelector('[data-action="walk"]').click();tick(60);
-        const walked=v.root.position.toArray();
+        const walked=v.root.position.toArray(),walkHint=document.querySelector('#modeHint').textContent;
         document.querySelector('[data-action="idle"]').click();tick(60);
         const stopped=v.root.position.toArray(),idleVelocity=v.motion.inspect().velocity;
         document.querySelector('[data-action="run"]').click();tick(60);
-        const ran=v.root.position.toArray();
+        const ran=v.root.position.toArray(),runHint=document.querySelector('#modeHint').textContent;
         canvas.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyS',key:'s',bubbles:true,cancelable:true}));tick(80);
         const backed=v.root.position.toArray();
         canvas.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyS',key:'s',bubbles:true,cancelable:true}));tick(60);
         const released=v.root.position.toArray(),releaseVelocity=v.motion.inspect().velocity;
         tick(30);const settled=v.root.position.toArray();
-        return {startWalk,walked,stopped,idleVelocity,ran,backed,released,releaseVelocity,settled};
+        return {initialHint,walkHint,runHint,startWalk,walked,stopped,idleVelocity,ran,backed,released,releaseVelocity,settled};
       } finally {
         v.pause();
         window.requestAnimationFrame=originalRaf;
@@ -51,6 +52,9 @@ async def check_button_drive(page):
     walked_distance = math.dist(result['startWalk'], result['walked'])
     if walked_distance <= .3 or result['walked'][2] <= result['startWalk'][2] + .25:
         raise AssertionError(f'walk button should advance along the forward axis: {result}')
+    for label in ('initialHint','walkHint','runHint'):
+        if '持续前进' not in result[label] or '方向键接管' not in result[label] or '原地预览' in result[label]:
+            raise AssertionError(f'UI copy must distinguish automatic movement from stationary API previews: {label}={result[label]!r}')
     if abs(result['idleVelocity']) >= .01:
         raise AssertionError(f'idle should release automatic movement: {result}')
     if math.dist(result['stopped'], result['ran']) <= .3 or result['ran'][2] <= result['stopped'][2] + .25:

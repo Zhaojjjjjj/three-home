@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {makeParts,batchStatic} from './parts.js';
-import {canvasTexture} from './surfaces.js';
+import {canvasTexture,disableFog} from './surfaces.js';
 
 const front=.235, rear=-5.21, floor=.802, roof=2.15, axle=-4.13, radius=.213;
 const forward=new THREE.Vector3(0,0,1),up=new THREE.Vector3(0,1,0);
@@ -105,7 +105,9 @@ export function createFreight(scene,materials,actor,hitch,isParked=()=>true){
   function invalidateBounds(){localBoundsDirty=true;}
   function ensureBuilt(){
     if(built)return;
-    buildVan(materials,freight);built=true;freight.group.visible=false;invalidateBounds();
+    buildVan(materials,freight);
+    disableFog(freight.group);
+    built=true;freight.group.visible=false;invalidateBounds();
   }
   function align(){hitch.getWorldPosition(pin);pin.y=0;}
   function couplingStatus(){

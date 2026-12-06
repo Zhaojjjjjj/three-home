@@ -22,7 +22,7 @@ export async function createStudio(scene,renderer) {
     falloff.addColorStop(0,'rgba(10,12,13,.72)');falloff.addColorStop(.47,'rgba(15,17,19,.38)');falloff.addColorStop(1,'rgba(20,22,24,0)');
     context.fillStyle=falloff;context.fillRect(0,0,width,height);
   });
-  const contact=new THREE.Mesh(new THREE.PlaneGeometry(2.55,1.7),new THREE.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false}));
-  contact.rotation.x=-Math.PI/2;contact.position.y=.002;scene.add(contact);
+  const contact=new THREE.Mesh(new THREE.PlaneGeometry(2.55,1.7),new THREE.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false,fog:false}));
+  contact.name='actor-contact-shadow';contact.rotation.x=-Math.PI/2;contact.position.y=.002;scene.add(contact);
   return {key,contact,hangar};
 }

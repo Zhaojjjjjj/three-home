@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createSurfaces } from './surfaces.js';
+import { createSurfaces,disableFog } from './surfaces.js';
 import { createStudio } from './studio.js';
 import { createRoadEquipment } from './road.js';
 import { createFreight } from './freight.js';
@@ -26,16 +26,18 @@ const M=createSurfaces(),rig=createOptimus(M);
 const root=new THREE.Group();root.name='actor';root.add(rig.group);scene.add(root);
 const state={action:'idle',mode:'robot',transform:0,transformTarget:0,speed:1,follow:true,view:'overall',elapsed:0,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches};
 const motion=createMotion(root,rig,state),unitY=new THREE.Vector3(0,1,0);
+disableFog(rig.group);
 const equipment=createRoadEquipment(rig,M);
 const freight=createFreight(scene,M,root,rig.mechanisms.hitch,()=>Math.abs(motion.road.velocity)<=.015);
 const detail=createDetail(scene);let detailedFreight=false;
-const vanContact=contact.clone();vanContact.scale.set(.72,3.45,1);vanContact.visible=false;scene.add(vanContact);
+const vanContact=contact.clone();vanContact.name='freight-contact-shadow';vanContact.scale.set(.72,3.45,1);vanContact.visible=false;scene.add(vanContact);
 const keyOffset=key.position.clone();
 const robotBounds=new THREE.Box3().setFromObject(rig.group,true);
 motion.seekTransform(1);
 const truckBounds=new THREE.Box3().setFromObject(rig.group,true);
 motion.reset();
 const robotCenter=robotBounds.getCenter(new THREE.Vector3()),truckCenter=truckBounds.getCenter(new THREE.Vector3());
+const transitionBounds=robotBounds.clone().union(truckBounds),subjectBounds=new THREE.Box3();
 let cameraTween=null,paused=false,ready=false,lastTime=performance.now();
 let frameHandle=null,inFrame=false,dirty=false,interacting=false,shadowDirty=true;
 const renderStats={renders:0,shadowUpdates:0};
@@ -148,7 +150,7 @@ function syncStatus(){
   setText(transformLabel,state.transformTarget===1?'变回机器人':'变形 · 卡车');
   setText(followButton,state.follow?'跟随：开':'跟随：关');setPressed(followButton,state.follow);
   setText(detailLabel,truck?'驾驶室':'头部');
-  setText(spaceHint,truck?'制动':'出拳');setText(modeHint,truck?'L 车灯 · H 双闪 · V 雨刷':'点击行走/奔跑前进 · 方向键可接管');
+  setText(spaceHint,truck?'制动':'出拳');setText(modeHint,truck?'L 车灯 · H 双闪 · V 雨刷':'行走/奔跑持续前进 · 方向键接管');
   if(roadPanel.hidden===truck){if(!truck&&roadPanel.contains(document.activeElement))transformButton.focus();roadPanel.hidden=!truck;}
   actionButtons.forEach(button=>{
     const locked=freight.attached;
@@ -287,7 +289,12 @@ function draw(dt=0,force=false,cameraDt=dt){
   vanContact.visible=freight.introduced;if(vanCenter){vanContact.position.set(vanCenter.x,.002,vanCenter.z);vanContact.rotation.set(-Math.PI/2,0,-freight.group.rotation.y);}
   syncStatus();
   const damping=controls.update();
-  hangar.update(camera);
+  root.updateMatrixWorld(true);
+  const transforming=state.transformTarget!==state.transform;
+  subjectBounds.copy(transforming?transitionBounds:state.transform===1?truckBounds:robotBounds)
+    .applyMatrix4(root.matrixWorld);
+  if(freight.introduced)subjectBounds.union(freight.bounds());
+  hangar.update(camera,subjectBounds);
   const motionActive=motion.active ?? (state.transformTarget!==state.transform || state.action!=='idle' || state.mode==='robot'&&!state.reducedMotion);
   const nowActive=freight.active===true || cameraTween!==null || interacting || Object.values(input).some(Boolean) || Math.abs(motion.road.velocity)>.001 || Math.abs(motion.road.steer)>.002 || onRoad()&&equipment.active || motionActive;
   const active=nowActive||damping||changed;

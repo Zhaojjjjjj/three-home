@@ -24,11 +24,16 @@ async def capture_canvas(page, path):
     path.write_bytes(base64.b64decode(data.split(',', 1)[1]))
 
 
-def background_change(before_path, after_path):
+def load_image_pair(before_path, after_path):
     before = Image.open(before_path).convert('RGB')
     after = Image.open(after_path).convert('RGB')
     if before.size != after.size:
         raise AssertionError(f'canvas capture sizes changed: {before.size} -> {after.size}')
+    return before, after
+
+
+def background_change(before_path, after_path):
+    before, after = load_image_pair(before_path, after_path)
     width, height = before.size
     difference = ImageChops.difference(before, after).convert('L')
     mask = Image.new('1', before.size)
@@ -58,6 +63,19 @@ def long_floor_seams(path):
         if adjacent - row_means[y] >= 8:
             seams.append((y, adjacent - row_means[y]))
     return seams
+
+
+def changed_fraction_in_rect(before_path, after_path, rect, threshold=20):
+    before, after = load_image_pair(before_path, after_path)
+    width, height = before.size
+    left, top, right, bottom = rect
+    left = max(0, min(width - 1, left))
+    top = max(0, min(height - 1, top))
+    right = max(left + 1, min(width, right))
+    bottom = max(top + 1, min(height, bottom))
+    difference = ImageChops.difference(before.crop((left, top, right, bottom)),
+                                      after.crop((left, top, right, bottom))).convert('L')
+    return sum(value > threshold for value in difference.getdata()) / (difference.width * difference.height)
 
 
 async def check_environment_parallax(page):
@@ -272,11 +290,187 @@ async def check_cell_boundary(page):
     print(f'PASS cell-edge image/ground phase continuity and wide-frustum coverage: changed {changed:.4f}')
 
 
+async def check_pillar_clearance(page):
+    await page.set_viewport_size({'width': 1440, 'height': 900})
+    await page.wait_for_function('viewer.camera.aspect > 1.5', timeout=10000)
+    await page.evaluate('''() => {
+      const v=viewer;
+      window.__pillarRestore={damping:v.controls.enableDamping,index:-1,elements:null};
+    }''')
+    try:
+        state = await page.evaluate('''() => {
+          const v=viewer,T=v.THREE,target=new T.Vector3(0,1.985,-.157);
+          v.pause();v.reset({action:'idle',view:'overall',follow:false});
+          v.controls.enableDamping=false;v.controls.target.copy(target);
+          v.camera.position.set(11,5,11);v.camera.lookAt(target);
+          v.controls.update();v.step(0,{});v.scene.updateMatrixWorld(true);
+          const columns=v.scene.getObjectByName('hangar-columns'),matrix=new T.Matrix4();
+          const position=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3();
+          let index=-1,original=null;
+          for(let slot=0;slot<columns.count;slot++){
+            columns.getMatrixAt(slot,matrix);matrix.decompose(position,rotation,scale);
+            if(position.distanceTo(new T.Vector3(10,5.15,10))<.01){index=slot;original=matrix.clone();break;}
+          }
+          if(index<0)throw new Error('expected world-anchored foreground column at (10,5.15,10)');
+          window.__pillarRestore.index=index;
+          window.__pillarRestore.elements=original.toArray();
+          const bounds=new T.Box3().setFromObject(v.rig.group,true),points=[];
+          for(let bits=0;bits<8;bits++)points.push(new T.Vector3(
+            bits&1?bounds.max.x:bounds.min.x,
+            bits&2?bounds.max.y:bounds.min.y,
+            bits&4?bounds.max.z:bounds.min.z
+          ).project(v.camera));
+          const width=v.renderer.domElement.width,height=v.renderer.domElement.height;
+          const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
+          const minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
+          return {index,original:original.toArray(),rect:[
+            Math.floor((minX*.5+.5)*width),Math.floor((1-(maxY*.5+.5))*height),
+            Math.ceil((maxX*.5+.5)*width),Math.ceil((1-(minY*.5+.5))*height)
+          ],camera:v.camera.position.toArray(),target:target.toArray()};
+        }''')
+        before = OUT / 'hangar-pillar-view.png'
+        without = OUT / 'hangar-pillar-removed.png'
+        await capture_canvas(page, before)
+        await page.evaluate('''index => {
+          const v=viewer,T=v.THREE,columns=v.scene.getObjectByName('hangar-columns');
+          const matrix=new T.Matrix4().makeScale(0,0,0);matrix.setPosition(10,5.15,10);
+          columns.setMatrixAt(index,matrix);columns.instanceMatrix.needsUpdate=true;
+          columns.computeBoundingBox();columns.computeBoundingSphere();
+          v.renderer.render(v.scene,v.camera);
+        }''', state['index'])
+        await capture_canvas(page, without)
+        changed = changed_fraction_in_rect(before, without, state['rect'])
+        if changed > .01:
+            raise AssertionError(
+                'the foreground column should not change more than 1% of the projected subject region; '
+                f'removing it changed {changed:.4f} of that region: {state}')
+        print(f'PASS near-column cutaway preserves subject visibility: changed {changed:.4f}')
+    finally:
+        await page.evaluate('''() => {
+          const v=viewer,saved=window.__pillarRestore;
+          if(!saved)return;
+          if(saved.index>=0&&saved.elements){
+            const columns=v.scene.getObjectByName('hangar-columns');
+            columns.setMatrixAt(saved.index,new v.THREE.Matrix4().fromArray(saved.elements));
+            columns.instanceMatrix.needsUpdate=true;
+            columns.computeBoundingBox();columns.computeBoundingSphere();
+          }
+          v.controls.enableDamping=saved.damping;delete window.__pillarRestore;v.step(0,{});
+        }''')
+
+
+async def check_subject_fog(page):
+    tall = None
+    for width, height, name in ((360, 1800, 'tall'), (320, 1000, 'narrow'),
+                                (390, 844, 'mobile'), (1440, 900, 'desktop'),
+                                (900, 390, 'landscape')):
+        await page.set_viewport_size({'width': width, 'height': height})
+        await page.wait_for_function('''() => {
+          const stage=document.querySelector('#stage');
+          return Math.abs(viewer.camera.aspect-stage.clientWidth/stage.clientHeight)<.002;
+        }''', timeout=10000)
+        state = await page.evaluate('''() => {
+          const v=viewer,T=v.THREE;
+          v.pause();v.reset({action:'idle',view:'overall',follow:false});v.seekTransform(1);
+          if(!v.freight.toggle())throw new Error('could not attach freight for convoy visibility case');
+          for(let i=0;i<60;i++)v.freight.update(.05);
+          v.viewPreset('overall',true);v.step(0,{});v.scene.updateMatrixWorld(true);v.camera.updateMatrixWorld(true);
+          const subjects=new Set([v.root,v.freight.group]);
+          const withinSubject=object=>{
+            for(let node=object;node;node=node.parent)if(subjects.has(node))return true;
+            return object.name==='actor-contact-shadow'||object.name==='freight-contact-shadow';
+          };
+          const meshes=[];
+          v.scene.traverse(object=>{
+            if(!object.isMesh||!withinSubject(object))return;
+            const materials=Array.isArray(object.material)?object.material:[object.material];
+            for(const material of materials)meshes.push(material.fog===false);
+          });
+          const bounds=new T.Box3().setFromObject(v.root,true).union(v.freight.bounds()),points=[];
+          for(let bits=0;bits<8;bits++){
+            const point=new T.Vector3(bits&1?bounds.max.x:bounds.min.x,bits&2?bounds.max.y:bounds.min.y,bits&4?bounds.max.z:bounds.min.z);
+            const view=point.clone().applyMatrix4(v.camera.matrixWorldInverse);points.push({clip:point.project(v.camera),depth:-view.z});
+          }
+          const width=v.renderer.domElement.width,height=v.renderer.domElement.height;
+          const minX=Math.min(...points.map(p=>p.clip.x)),maxX=Math.max(...points.map(p=>p.clip.x));
+          const minY=Math.min(...points.map(p=>p.clip.y)),maxY=Math.max(...points.map(p=>p.clip.y));
+          const depths=points.map(p=>p.depth),far=v.scene.fog.far,near=v.scene.fog.near;
+          const minZ=Math.min(...points.map(p=>p.clip.z)),maxZ=Math.max(...points.map(p=>p.clip.z));
+          const rect=[Math.floor((minX*.5+.5)*width),Math.floor((1-(maxY*.5+.5))*height),
+            Math.ceil((maxX*.5+.5)*width),Math.ceil((1-(minY*.5+.5))*height)];
+          const floor=v.scene.getObjectByName('world-floor'),columns=v.scene.getObjectByName('hangar-columns');
+          const environmentFogEnabled=floor.material.fog!==false&&columns.material.fog!==false;
+          return {aspect:v.camera.aspect,near,far,depth:[Math.min(...depths),Math.max(...depths)],rect,
+            subjectMaterialsFogOff:meshes.length>0&&meshes.every(Boolean),environmentFogEnabled,
+            intersectsFog:Math.max(...depths)>near&&Math.min(...depths)<far,
+            clipBounds:[minX,maxX,minY,maxY,minZ,maxZ]};
+        }''')
+        if name == 'tall':
+            tall = state
+        await capture_canvas(page, OUT / f'hangar-fog-{name}.png')
+        if not state['subjectMaterialsFogOff'] or not state['environmentFogEnabled']:
+            raise AssertionError(f'subject must be exempt while the environment remains fogged at {name}: {state}')
+        if name=='tall' and not state['intersectsFog']:
+            raise AssertionError(f'{name} setup failed to place the subject within the tested fog range: {state}')
+        if min(state['clipBounds']) < -1.02 or max(state['clipBounds']) > 1.02:
+            raise AssertionError(f'{name} convoy framing should keep the full subject in view: {state}')
+    before_black = OUT / 'hangar-subject-fog-black.png'
+    before_white = OUT / 'hangar-subject-fog-white.png'
+    # Keep the convoy and its contact shadows visible; environment fog must not alter them.
+    await page.set_viewport_size({'width': 360, 'height': 1800})
+    await page.wait_for_function('viewer.camera.aspect < .25', timeout=10000)
+    await page.evaluate('''() => {
+      const v=viewer;
+      window.__fogRestore={background:v.scene.background,color:v.scene.fog.color.clone(),
+        damping:v.controls.enableDamping,meshes:[]};
+    }''')
+    try:
+        await page.evaluate('''() => {
+          const v=viewer,T=v.THREE;v.pause();v.reset({action:'idle',view:'overall',follow:false});v.seekTransform(1);
+          if(!v.freight.toggle())throw new Error('could not attach freight for tall fog comparison');
+          for(let i=0;i<60;i++)v.freight.update(.05);
+          v.viewPreset('overall',true);v.step(0,{});v.scene.updateMatrixWorld(true);
+          const subjects=new Set([v.root,v.freight.group]);
+          const withinSubject=object=>{
+            for(let node=object;node;node=node.parent)if(subjects.has(node))return true;
+            return object.name==='actor-contact-shadow'||object.name==='freight-contact-shadow';
+          };
+          v.scene.traverse(object=>{
+            if(!object.isMesh)return;
+            window.__fogRestore.meshes.push([object,object.visible]);
+            if(!withinSubject(object))object.visible=false;
+          });
+          v.scene.background=v.scene.background.clone();
+          v.scene.fog.color.set('#000000');
+        }''')
+        await capture_canvas(page, before_black)
+        await page.evaluate("viewer.scene.fog.color.set('#ffffff')")
+        await capture_canvas(page, before_white)
+        pixel_change = changed_fraction_in_rect(before_black,before_white,tall['rect'],threshold=8)
+    finally:
+        await page.evaluate('''() => {
+          const v=viewer,saved=window.__fogRestore;
+          if(!saved)return;
+          v.scene.fog.color.copy(saved.color);v.scene.background=saved.background;
+          for(const [object,visible] of saved.meshes)object.visible=visible;
+          v.controls.enableDamping=saved.damping;delete window.__fogRestore;v.step(0,{});
+        }''')
+    if pixel_change > .002:
+        raise AssertionError(f'changing scene fog colour must not alter the actor/convoy pixels: {pixel_change:.4f}')
+    print(f'PASS subject remains unfogged across tall/mobile/desktop views: pixel delta {pixel_change:.4f}')
+
+
 async def check_roof_clearance(page):
+    await page.set_viewport_size({'width': 1440, 'height': 900})
+    await page.wait_for_function('''() => {
+      const stage=document.querySelector('#stage');
+      return Math.abs(viewer.camera.aspect-stage.clientWidth/stage.clientHeight)<.002;
+    }''', timeout=10000)
     await page.evaluate('''() => {
       const v=viewer;
       v.reset({action:'idle',view:'side',follow:false});
       v.controls.enableDamping=false;
+      v.controls.update();
       v.camera.position.copy(v.controls.target).add(new v.THREE.Vector3(0,19.2,14.4));
       v.controls.update();v.step(0,{});
     }''')
@@ -346,6 +540,7 @@ async def _run():
                 for check in (check_environment_parallax, check_turn_and_reverse,
                               check_follow_off, check_long_range_coverage,
                               check_floor_scale, check_cell_boundary,
+                              check_pillar_clearance, check_subject_fog,
                               check_roof_clearance, check_mobile_low_view):
                     try:
                         await check(page)

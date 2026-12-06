@@ -14,7 +14,7 @@ python3 -m http.server 8000
 
 ## 操作
 
-- **动作**：待机、行走、奔跑、挥手、出拳，动作按钮可原地预览。
+- **动作**：待机、行走、奔跑、挥手、出拳。点击行走或奔跑会持续前进；按下方向键后由手动输入接管。程序接口 `viewer.setAction()` 仍用于原地预览动作。
 - **移动**：按住 `WASD`、方向键或屏幕方向按钮前后移动、左右转向，速度滑杆可调节。
 - **空格**：机器人出拳，卡车制动。焦点位于输入控件时保留控件自身的键盘行为。
 - **变形**：机器人与牵引车双向变形；变形中可反向。卡车可行驶，点击动作按钮会回到机器人后执行动作。
@@ -33,11 +33,11 @@ python3 -m http.server 8000
 
 ## 动作与货厢精修
 
-当前版本的[变形、跑步、出拳实录与挂车截图](docs/yard-evidence/README.md)。下方两组是前两版的资料，供对比使用。
+[变形、跑步、出拳实录与挂车截图](docs/yard-evidence/README.md) 于 2026-12-04 归档；配套自动检查记录生成于 2026-12-02。这些媒体和数字记录的是当时的版本，不代表当前工作树的验收结果。下方资料同样为历史对照。
 
-## 上一版造型截图与验收
+## 历史造型截图与验收
 
-[上一版的 171 项浏览器、动作与机械检查](docs/film-evidence/checks.json)。车辆灯光、雨刷、前轮转向和制动另由 `tests/road_test.py` 检查。
+[2026-12-02 归档的 171 项浏览器、动作与机械检查](docs/film-evidence/checks.json) 属于旧版本，不代表当前工作树。车辆灯光、雨刷、前轮转向和制动另由 `tests/road_test.py` 检查。
 
 [机器人](docs/film-evidence/robot.jpg) · [面罩特写](docs/film-evidence/portrait.jpg) · [牵引车](docs/film-evidence/tractor.jpg) · [侧面](docs/film-evidence/profile.jpg) · [驾驶室](docs/film-evidence/cab.jpg) · [手机](docs/film-evidence/mobile-tractor.jpg)。图片为程序运行时的浏览器截图，不是预渲染背景。可与[改造前的机器人](docs/motion-evidence/ui-desktop.png)和[卡车](docs/motion-evidence/ui-desktop-truck.png)对照。
 
@@ -57,6 +57,8 @@ python3 -m http.server 8000
 python3 -m pip install playwright Pillow
 python3 -m playwright install chromium
 python3 -B tests/motion_contract.py
+python3 -B tests/environment_visual_test.py
+python3 -B tests/ui_motion_test.py
 python3 -B tests/road_test.py
 python3 -B tests/freight_test.py
 python3 -B tests/record_motion.py
@@ -82,7 +84,8 @@ src/robot-body.js           头雕、机械核心与四肢装甲
 src/coachwork.js            车身钣金、轮拱、附件与折叠端点
 src/road.js                 车辆运动、转向与灯光雨刷
 src/freight.js              独立货厢、支腿、门铰链与牵引销运动
-src/studio.js               机库布景、灯光与承影地面
+src/studio.js               环境光照与接触阴影
+src/hangar.js               世界地面、机库结构与环境雾
 src/kinematics.js           固定长度腿部 IK、足底滚动
 src/motion.js               动作、世界足部约束和双向变形
 src/truck.js                历史独立卡车实现，当前入口不加载
@@ -90,9 +93,12 @@ src/refinement.js           历史细化模块，当前入口不加载
 vendor/                     本地 Three.js 与 addons
 blender/                    原有 Blender 路线，保留未改
 tests/motion_contract.py     动作合同、几何与双端操作检查
+tests/environment_visual_test.py 机库与地面真实渲染回归
+tests/ui_motion_test.py      按钮移动与低层预览语义回归
 tests/record_motion.py       生产画布录像与编码校验
-docs/motion-evidence/        上一版视频、慢放、关键帧与测量
-docs/film-evidence/          当前造型的浏览器截图
+docs/motion-evidence/        历史视频、慢放、关键帧与测量
+docs/film-evidence/          历史造型截图与自动检查记录
+docs/yard-evidence/          历史动作实录与挂车截图
 docs/evidence/               历史造型证据
 ```
 
