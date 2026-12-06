@@ -250,44 +250,45 @@ async def check_world_floor(page):
       const v=viewer,floor=v.scene.getObjectByName('world-floor');
       if(!floor)return {present:false};
       v.pause();v.reset({view:'side'});v.scene.updateMatrixWorld(true);
-      const before=floor.matrixWorld.elements.slice();
-      const backdrop=v.scene.getObjectByName('panorama-backdrop');
       const geometry=floor.geometry,material=floor.material,texture=material.map;
-      const backgroundGeometry=backdrop?.geometry,backgroundMaterial=backdrop?.material;
       const textureMatrix=texture.matrix.elements.slice(),offset=texture.offset.toArray();
+      const structure=v.scene.getObjectByName('hangar-structure');
+      const instances=structure ? structure.children.map(o=>({o,count:o.count,geometry:o.geometry,material:o.material})) : [];
       const inventory=[];v.scene.traverse(o=>inventory.push(o));
-      let maxBackdropError=0,maxFloorError=0;
       const render=v.renderer.render;v.renderer.render=()=>{};
       try {
         v.setAction('run');
-        for(let i=0;i<320;i++){
-          v.step(.05,{forward:true});
-          maxBackdropError=Math.max(maxBackdropError,backdrop.position.distanceTo(v.camera.position));
-          maxFloorError=Math.max(maxFloorError,...before.map((x,k)=>Math.abs(x-floor.matrixWorld.elements[k])));
-        }
+        for(let i=0;i<640;i++)v.step(.05,{forward:true});
       } finally {v.renderer.render=render;}
-      v.renderer.shadowMap.needsUpdate=true;v.renderer.render(v.scene,v.camera);
+      v.scene.updateMatrixWorld(true);
       const after=[];v.scene.traverse(o=>after.push(o));
+      const floorPosition=floor.getWorldPosition(new v.THREE.Vector3()).toArray();
+      const camera=v.camera.getWorldPosition(new v.THREE.Vector3()).toArray();
+      const floorCameraDistance=Math.hypot(floorPosition[0]-camera[0],floorPosition[2]-camera[2]);
       return {present:true,visible:floor.visible,receiveShadow:floor.receiveShadow,
         materialVisible:floor.material.visible!==false,transparent:!!floor.material.transparent,
-        position:floor.getWorldPosition(new v.THREE.Vector3()).toArray(),matrixDelta:maxFloorError,
-        backdropError:maxBackdropError,travel:v.root.position.length(),
+        floorPosition,camera,floorCameraDistance,travel:v.root.position.length(),
+        hasBackdrop:!!v.scene.getObjectByName('panorama-backdrop'),
         sameObjects:inventory.length===after.length&&inventory.every((o,i)=>o===after[i]),
-        sameResources:floor.geometry===geometry&&floor.material===material&&material.map===texture&&
-          backdrop.geometry===backgroundGeometry&&backdrop.material===backgroundMaterial,
+        sameResources:floor.geometry===geometry&&floor.material===material&&material.map===texture,
+        sameInstances:instances.length===5&&instances.every((item,i)=>{
+          const current=structure.children[i];
+          return current===item.o&&current.count===item.count&&current.geometry===item.geometry&&current.material===item.material;
+        }),
         textureDelta:Math.max(...textureMatrix.map((x,i)=>Math.abs(x-texture.matrix.elements[i])),
-          ...offset.map((x,i)=>Math.abs(x-texture.offset.toArray()[i])))};
+          ...offset.map((x,i)=>Math.abs(x-texture.offset.toArray()[i]))),
+        instanceMatrices:instances.map(item=>{const matrix=new v.THREE.Matrix4();item.o.getMatrixAt(0,matrix);return matrix.elements.every(Number.isFinite);})};
     }''')
     if not result.get('present'):
         raise AssertionError('scene must expose a named visible world-floor')
     if not result['visible'] or not result['receiveShadow'] or not result['materialVisible'] or result['transparent']:
         raise AssertionError(f'world-floor must visibly receive shadows: {result}')
-    if abs(result['position'][1]) > 1e-6 or result['matrixDelta'] > 1e-8:
-        raise AssertionError(f'world-floor must stay fixed at world y=0: {result}')
-    if result['travel'] <= 26 or result['backdropError'] > 1e-5:
-        raise AssertionError(f'directional panorama must stay centered throughout long travel: {result}')
-    if not result['sameObjects'] or not result['sameResources'] or result['textureDelta'] > 1e-8:
-        raise AssertionError(f'long travel must preserve scene objects and world-fixed floor resources: {result}')
+    if abs(result['floorPosition'][1]) > 1e-6 or result['floorCameraDistance'] > 16:
+        raise AssertionError(f'world-floor coverage must remain centered at world y=0: {result}')
+    if result['travel'] <= 26 or result['hasBackdrop']:
+        raise AssertionError(f'long travel must use world-space hangar geometry, not a centered photo: {result}')
+    if not result['sameObjects'] or not result['sameResources'] or not result['sameInstances'] or result['textureDelta'] > 1e-8 or not all(result['instanceMatrices']):
+        raise AssertionError(f'long travel must preserve ground resources and hangar instances: {result}')
 
 
 async def main():
