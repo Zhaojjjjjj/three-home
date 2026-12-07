@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {canvasTexture} from './surfaces.js';
 import {createHangar} from './hangar.js';
+import {createWorkshop} from './workshop.js';
 
 export async function createStudio(scene,renderer) {
   const response=await fetch(new URL('../assets/warehouse-radiance.bin',import.meta.url));
@@ -13,6 +14,7 @@ export async function createStudio(scene,renderer) {
   scene.environment=generator.fromEquirectangular(radiance).texture;generator.dispose();radiance.dispose();
   scene.environmentRotation.y=-.43;scene.environmentIntensity=.95;renderer.toneMappingExposure=1.03;
   const hangar=createHangar(scene);
+  const workshop=createWorkshop(scene);
   const key=new THREE.DirectionalLight('#fff1d6',1.65);key.position.set(-3.4,6.3,3.65);key.castShadow=true;scene.add(key,key.target);
   key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-4,right:4,top:5,bottom:-4,near:.2,far:18});
   key.shadow.bias=-.0002;key.shadow.normalBias=.006;key.shadow.radius=2.5;
@@ -24,5 +26,5 @@ export async function createStudio(scene,renderer) {
   });
   const contact=new THREE.Mesh(new THREE.PlaneGeometry(2.55,1.7),new THREE.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false,fog:false}));
   contact.name='actor-contact-shadow';contact.rotation.x=-Math.PI/2;contact.position.y=.002;scene.add(contact);
-  return {key,contact,hangar};
+  return {key,contact,hangar,workshop};
 }

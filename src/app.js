@@ -21,7 +21,7 @@ const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=.7;controls.maxDistance=24;
 controls.maxPolarAngle=Math.PI*.495;controls.enablePan=true;
 controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
-const {key,contact,hangar}=await createStudio(scene,renderer);
+const {key,contact,hangar,workshop}=await createStudio(scene,renderer);
 const M=createSurfaces(),rig=createOptimus(M);
 const root=new THREE.Group();root.name='actor';root.add(rig.group);scene.add(root);
 const state={action:'idle',mode:'robot',transform:0,transformTarget:0,speed:1,follow:true,view:'overall',elapsed:0,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches};
@@ -295,6 +295,7 @@ function draw(dt=0,force=false,cameraDt=dt){
     .applyMatrix4(root.matrixWorld);
   if(freight.introduced)subjectBounds.union(freight.bounds());
   hangar.update(camera,subjectBounds);
+  workshop.update(camera,subjectBounds);
   const motionActive=motion.active ?? (state.transformTarget!==state.transform || state.action!=='idle' || state.mode==='robot'&&!state.reducedMotion);
   const nowActive=freight.active===true || cameraTween!==null || interacting || Object.values(input).some(Boolean) || Math.abs(motion.road.velocity)>.001 || Math.abs(motion.road.steer)>.002 || onRoad()&&equipment.active || motionActive;
   const active=nowActive||damping||changed;
