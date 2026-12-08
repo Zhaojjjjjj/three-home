@@ -1,107 +1,338 @@
-# three-home · 擎天柱与美式长头牵引车
+# three-home
 
-可在浏览器实时操纵的红蓝程序化机甲。长引擎盖、卧铺驾驶室、双后桥与机器人共用同一套骨架，近看可追踪胸窗、背甲和轮组如何归位。卡车可单独驾驶，也可在停车后挂上独立的双轴货厢；货厢不是从机器人身上变出来的。
+> 擎天柱与美式长头牵引车的实时 3D 交互实验。
+> 同一套零件，从红蓝机甲连续折叠成可驾驶的牵引车，再挂上独立货厢。
 
-纯前端、零构建。Three.js r186 和 OrbitControls 均在 `vendor/`，程序化车身和材质配合[随项目交付的 CC0 实拍机库与 HDR 光照](assets/README.md)，不需要 CDN、账号、密钥或付费服务。通过本地 HTTP 服务可离线使用。
+**[在线体验](https://zhaojjjjjj.github.io/three-home/)** · [快速开始](#快速开始) · [操作指南](#操作指南) · [技术实现](#技术实现) · [开发与测试](#开发与测试) · [历史证据](#历史证据)
 
-## 本地运行
+**Three.js r186 · 原生 JavaScript · 程序化建模 · 纯静态部署 · 本地资源**
 
-```bash
-python3 -m http.server 8000
-```
+无需构建、账号、API 密钥或运行时 CDN。启动一个静态 HTTP 服务，即可在浏览器中观察机构、切换动作、驾驶牵引车并尝试摘挂货厢。
 
-打开 `http://localhost:8000/`。页面使用原生 ES modules 和 importmap，需要静态 HTTP 服务。
+## 预览
 
-## 操作
+以下为仓库内的**历史运行截图**：机器人归档于 2026-12-02，挂厢车队归档于 2026-12-04。画面中的照片背景、界面文案与当前版本可能不同；当前环境已改为世界空间几何机库与维修工位。
 
-- **动作**：待机、行走、奔跑、挥手、出拳。点击行走或奔跑会持续前进；按下方向键后由手动输入接管。程序接口 `viewer.setAction()` 仍用于原地预览动作。
-- **移动**：按住 `WASD`、方向键或屏幕方向按钮前后移动、左右转向，速度滑杆可调节。
-- **空格**：机器人出拳，卡车制动。焦点位于输入控件时保留控件自身的键盘行为。
-- **变形**：机器人与牵引车双向变形；变形中可反向。卡车可行驶，点击动作按钮会回到机器人后执行动作。
-- **相机**：拖拽旋转，滚轮或双指缩放，可重置视角或开关移动跟随。
-- **卡车设备**：变形到位后，点击画布上的「车灯」「双闪」「雨刷」，也可用 `L`、`H`、`V`。转弯时两前轮偏转、对应侧灯闪烁；驻车打方向不会让车辆原地旋转。前进时按后退先制动，再倒车；松开油门会滑行减速。
-- **挂车**：首次点击「挂接货厢」会把双轴货厢配置在牵引座上。行驶时厢体绕牵引销转动；停车可开双扇后门观察厢内，关门后才能继续行驶。点击「摘下货厢」，等两侧支腿落地再驶离或变形。货厢留在原位，下次需要倒车对准牵引销才能重挂。
-- **观察**：整体、正面、背部，以及随形态切换的头部／驾驶室特写。可自由旋转查看轮拱、油箱、排气管和车身接缝。手机端保留主要控件和独立观看区域。
+| 机器人形态 | 牵引车与独立货厢 |
+| :---: | :---: |
+| ![历史版本中的红蓝机器人全身与操作界面](docs/film-evidence/robot.jpg) | ![历史版本中挂接双轴货厢的长头牵引车](docs/yard-evidence/convoy.jpg) |
 
-## 动作与机构
+[变形实录](docs/yard-evidence/transform-side.mp4) · [跑步实录](docs/yard-evidence/run-side.mp4) · [出拳实录](docs/yard-evidence/punch-side.mp4) · [货厢内部](docs/yard-evidence/interior.jpg) · [手机视口](docs/yard-evidence/mobile-convoy.jpg)
 
-`src/optimus.js` 创建唯一的机器人／车头零件层级，`src/motion.js` 驱动同一层级。变形分为卸锁降重心、收头折臂、车轴承重、双梁后展、引擎盖与驾驶室闭合；反向使用相同路径。零件不会通过缩放、透明交叉渐变或另一套整车替换。
+## 项目亮点
 
-行走和跑步以世界坐标中的足部支撑点驱动固定长度双连杆 IK；足跟和前掌滚动、摆腿与骨盆轨迹共同完成落脚、承重和蹬离。跑步包含短暂腾空与屈膝落地。挥手包含张掌与手腕朝向，出拳包含蓄力、骨盆和躯干转动及回收。
+| 能力 | 可以观察与操作的内容 |
+| --- | --- |
+| **连续机械变形** | 机器人与牵引车共用同一零件层级；观察头部收纳、手臂折叠、双梁展开、车轮承重与驾驶室闭合，支持中途反向。 |
+| **五种机器人动作** | 待机、行走、奔跑、挥手、出拳；腿部 IK、足底滚动和骨盆换重心共同组织步态。 |
+| **可驾驶牵引车** | 长引擎盖、卧铺驾驶室、双后桥；前进、倒车、转向、制动，以及车灯、双闪和雨刷。 |
+| **独立货厢** | 挂接、铰接转向、双扇后门、支腿落地与倒车重挂；货厢不参与机器人变形，也不会在摘下后消失。 |
+| **作业机库环境** | 世界地面、柱网、开放维修门架、侧板、顶部吊轨与检修地坪；维修区有有限使用痕迹及唯一主工位导视。 |
+| **桌面与触屏操作** | 自由环绕、缩放、预设视角、移动跟随、按住式方向按钮与独立制动；窄屏保留观看区域。 |
+| **可检查的实现** | 场景与动作由本地代码生成，提供调试接口、机械合同检查、真实画布捕获及录像脚本。 |
 
-这是原创程序化机构与关节动画，不是电影原版精模、物理动力学仿真或专业动作捕捉资产。
+这是程序化机构与交互展示，不是电影原版精模、真实车辆动力学仿真或完整游戏。具体边界见[范围与限制](#范围与限制)。
 
-## 动作与货厢精修
+## 快速开始
 
-[变形、跑步、出拳实录与挂车截图](docs/yard-evidence/README.md) 于 2026-12-04 归档；配套自动检查记录生成于 2026-12-02。这些媒体和数字记录的是当时的版本，不代表当前工作树的验收结果。下方资料同样为历史对照。
+### 运行环境
 
-## 历史造型截图与验收
+- 支持 WebGL 2、ES modules 与 import maps 的现代浏览器；建议启用硬件加速。
+- 任意静态 HTTP 服务。下面使用 Python 3 自带服务器，不需要 Node.js、npm 或数据库。
+- 完整仓库文件，尤其是 `src/`、`vendor/` 和 `assets/`。
 
-[2026-12-02 归档的 171 项浏览器、动作与机械检查](docs/film-evidence/checks.json) 属于旧版本，不代表当前工作树。车辆灯光、雨刷、前轮转向和制动另由 `tests/road_test.py` 检查。
-
-[机器人](docs/film-evidence/robot.jpg) · [面罩特写](docs/film-evidence/portrait.jpg) · [牵引车](docs/film-evidence/tractor.jpg) · [侧面](docs/film-evidence/profile.jpg) · [驾驶室](docs/film-evidence/cab.jpg) · [手机](docs/film-evidence/mobile-tractor.jpg)。图片为程序运行时的浏览器截图，不是预渲染背景。可与[改造前的机器人](docs/motion-evidence/ui-desktop.png)和[卡车](docs/motion-evidence/ui-desktop-truck.png)对照。
-
-## 原连续机构的历史录像
-
-- [上一版正侧面视频、四倍慢放和关键帧画廊](docs/motion-evidence/index.html)
-- [七项验收说明与测量结果](docs/motion-evidence/README.md)
-- [浏览器与机构检查记录](docs/motion-evidence/contract-report.json)
-- [逐帧足端、接触与姿态数据](docs/motion-evidence/frame-metrics.json)
-- [录像清单与编码检查](docs/motion-evidence/recording-manifest.json)
-
-桌面检查视口为 1440×900，手机为 390×844。手机模拟视口与触摸检查不等同于所有真机的性能验证。自动功能检查与视频视觉复核分别记录。
-
-复核与重新录像（先启动静态服务器）：
+### 本地启动
 
 ```bash
-python3 -m pip install playwright Pillow
-python3 -m playwright install chromium
-python3 -B tests/motion_contract.py
-python3 -B tests/environment_visual_test.py
-python3 -B tests/ui_motion_test.py
-python3 -B tests/road_test.py
-python3 -B tests/freight_test.py
-python3 -B tests/record_motion.py
-# 使用本机 Chrome 时：CHROME=/path/to/chrome python3 -B tests/motion_contract.py
-# 只查机构：python3 -B tests/motion_contract.py --sections rig
-# 只录侧面：python3 -B tests/record_motion.py --views side
+git clone https://github.com/Zhaojjjjjj/three-home.git
+cd three-home
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Playwright、Pillow、ffmpeg 和 ffprobe 只用于开发验收与录制，运行网页不需要安装。可设置 `CHROME`、`VIEWER_URL`、`FFMPEG`、`FFPROBE` 覆盖本机工具路径。用 `MOTION_OUT=/tmp/optimus-check` 可让机构测试写到临时目录、保留历史报告；`FILM_OUT=docs/film-evidence` 让车辆测试额外拍摄两种形态及特写。`tests/browser_check.py` 是机构测试的兼容入口。
+在浏览器中打开 **<http://127.0.0.1:8000/>**。如果已在仓库目录中，只需运行最后一行；Windows 可按本机安装情况将 `python3` 替换为 `py` 或 `python`。
 
-`docs/evidence/` 保留上一轮造型对比和历史验收，不代表本轮动作质量。
+不要直接双击 `index.html`。`file://` 不满足模块和资源加载所需的 HTTP 环境。端口被占用时可换成 `8001`，并同步修改访问地址。
+
+Three.js、控制器、程序纹理及所需环境数据均随仓库提供。拿到完整文件后，运行场景不需要外网；在线演示、源码托管与文档中的外部链接仍需要网络。
+
+### 第一次体验
+
+1. **先观察**：拖拽旋转模型，切换整体、正面、背部与头部特写。
+2. **看动作**：点击挥手或出拳，再选择行走／奔跑，观察足部与躯干的配合。
+3. **切换形态**：点击待机停止自动前进，再点击「变形 · 卡车」，从侧面观察零件归位。
+4. **驾驶**：按住 `W` 前进，`A`／`D` 转向；用 `S` 制动并倒车，或用空格制动。
+5. **尝试货厢**：停车后首次挂接，短距离牵引，再按下方流程摘厢、驶离与重新挂接。
+
+## 操作指南
+
+### 控制速查
+
+| 操作 | 鼠标／触屏／界面 | 键盘与说明 |
+| --- | --- | --- |
+| 环绕观察 | 拖拽画布；触屏单指拖动 | 预设视角位于观察面板。 |
+| 缩放与平移 | 滚轮缩放；触屏双指缩放／平移 | 距离由相机控制器限制。 |
+| 前进／后退 | 按住 `↑`／`↓` 方向按钮 | `W`／`S` 或 `↑`／`↓`。 |
+| 转向 | 按住 `←`／`→` 方向按钮 | `A`／`D` 或 `←`／`→`。 |
+| 动作选择 | 待机、行走、奔跑、挥手、出拳 | 机器人形态下，空格可触发出拳。 |
+| 形态切换 | 「变形 · 卡车」／「变回机器人」 | 可在变形途中反向；挂厢时需先摘厢。 |
+| 制动 | 卡车操作区的「制动」，按住生效 | 卡车形态下按住空格。 |
+| 车灯／双闪／雨刷 | 卡车操作区对应开关 | 分别为 `L`／`H`／`V`。 |
+| 速度 | 移动速度滑杆 | `0.4×–2.2×`，默认 `1.0×`。 |
+| 相机跟随 | 「跟随：开／关」 | 关闭后可用世界固定机位观察移动。 |
+| 重置视角 | 「重置视角」 | 恢复整体观察机位，不等于重置车辆与货厢。 |
+| 暂停／继续 | 「暂停」／「继续」 | 暂停会释放移动输入，相机仍可操作。 |
+
+键盘监听位于页面窗口，无需先聚焦画布。快捷键会避开输入框、滑杆等输入控件，并保留控件自身的键盘行为。方向按钮也支持获得焦点后用 Enter／空格按住操作；触屏支持多指组合输入。
+
+### 自动前进与手动接管
+
+点击**行走或奔跑会持续前进**，不是只播放原地动画。选择待机或其他动作可停止自动前进；按下方向键或屏幕方向按钮后，移动由手动输入接管。
+
+手动输入释放后**不会恢复之前的自动前进**。暂停、页面失焦与隐藏等边界会清理输入，避免留下“按住不放”的状态。需要重新自动前进时，再点击行走或奔跑。
+
+开发接口 `viewer.setAction()` 保留**原地动作预览**语义，与界面按钮不同；只有显式传入移动输入才推进根节点，见[调试接口](#调试接口)。
+
+### 驾驶与摘挂货厢
+
+卡车转向会驱动前轮偏转和对应侧灯闪烁。驻车打方向不会让车身原地旋转；前进时按后退会先制动，再进入倒车；松开油门后滑行减速。
+
+| 步骤 | 操作 | 需要注意 |
+| --- | --- | --- |
+| 1. 首次挂接 | 变为牵引车并停车，点击「挂接货厢」。 | 第一次会直接在牵引座上配置独立双轴货厢，无需预先寻找停放点。 |
+| 2. 牵引 | 保持厢门关闭，前进或转弯。 | 厢体绕牵引销转动，不与车头刚性绑定。 |
+| 3. 查看内部 | 停车后点击「开厢门」。 | 开门或门尚未完全关闭时禁止驾驶与摘挂。 |
+| 4. 摘下货厢 | 关门并停车，点击「摘下货厢」。 | 等待两侧支腿落地完成，再驶离或变形。 |
+| 5. 重新挂接 | 倒车靠近停放货厢，对准牵引销并停车。 | 按钮会根据距离、角度及驻车状态启用；按界面提示修正位置。 |
+
+**挂着货厢时不能变形或切换机器人动作；支腿动作完成前也不能驶离。** 摘下的货厢留在世界原位，不会自动跟随车头或瞬移回牵引座。
+
+## 技术实现
+
+### 同一层级，而不是模型替换
+
+`src/optimus.js` 创建唯一的机器人／车头零件层级，`src/motion.js` 驱动动作和变形。形态切换不通过另一套整车替换、缩小零件或透明交叉渐变完成。
+
+变形各阶段有意重叠：卸锁与降低重心、收头折臂、前轴承重、双梁后展、引擎盖与驾驶室闭合。反向使用同一路径，便于沿具体零件观察机构如何让位。
+
+腿部采用固定长度双连杆 IK。世界坐标足部支撑点、足跟／前掌滚动、摆腿和骨盆轨迹共同组织落脚与换重心；跑步包含短暂腾空，挥手和出拳则组合手指、手腕、躯干与骨盆动作。
+
+### 世界空间机库与程序材质
+
+当前机库由几何地面、实例化柱网、屋面和灯具构成，不再用全景照片充当背景。维修层采用有限世界布局，不会沿车辆行驶方向无限复制设备。
+
+维修柜、开放门架、吊轨和检修地坪复用几何与材质。钢构表面、地坪轮迹、磨损及工位导视由本地 Canvas 生成；构件级观察切除为主体留出视线通道，切换机位后恢复相应实例。
+
+环境反射使用本地 `assets/warehouse-radiance.bin` 经 PMREM 处理的光照数据，配合主光与接触阴影。仓库保留的 `warehouse.webp` 属于历史环境素材，不是当前场景背景；来源见[素材说明](assets/README.md)。
+
+### 渲染与资源策略
+
+- **原生前端**：HTML、CSS、ES modules 与 import map；Three.js 和 addons 从 `vendor/` 加载。
+- **实例化环境**：重复构件批量绘制，维修层的实例数、纹理与绘制预算由专项测试约束。
+- **按需渲染**：无活动的静止卡车可停止重复绘制；机器人待机动作、驾驶、附件动画与相机操作仍会唤醒画面。
+- **阴影复用**：跟踪投影物体变化，避免仅调整相机时重复计算静态阴影。
+- **细节分级**：依据屏幕投影尺寸切换几何绘制范围，保留同一模型层级。
+- **货厢懒构建**：首次使用才创建独立货厢，后续操作复用资源。
+
+### 调试接口
+
+页面首帧完成后，`window.viewer.ready` 为 `true`。可在开发者工具中检查姿态，或显式推进生产模拟；这些接口用于开发与验收，不是独立的动画实现。
+
+```js
+// 暂停实时播放，准备原地行走预览。
+viewer.pause();
+viewer.reset({ action: 'walk', view: 'side' });
+viewer.step(1 / 60, {});
+
+// 查看当前动作、变形进度、足部与速度等状态。
+viewer.inspect();
+
+// 定位变形中间态，并立即切换观察方向。
+viewer.seekTransform(0.5);
+viewer.viewPreset('front', true);
+```
+
+`viewer.step(dt, input)` 可接收 `forward`、`back`、`left`、`right`、`brake` 等输入。`viewer.resume()` 恢复实时播放；调用 `viewer.reset()` 会重置模拟，包括已引入的货厢。
 
 ## 项目结构
 
 ```text
-index.html                  页面与控件
-styles.css                  桌面、手机布局
-src/app.js                  场景、相机、输入和确定性播放接口
-src/parts.js                装甲与机械零件几何
-src/surfaces.js             本地材质与环境
-src/optimus.js              唯一机器人／牵引车零件层级
-src/robot-body.js           头雕、机械核心与四肢装甲
-src/coachwork.js            车身钣金、轮拱、附件与折叠端点
-src/road.js                 车辆运动、转向与灯光雨刷
-src/freight.js              独立货厢、支腿、门铰链与牵引销运动
-src/studio.js               环境光照与接触阴影
-src/hangar.js               世界地面、机库结构与环境雾
-src/kinematics.js           固定长度腿部 IK、足底滚动
-src/motion.js               动作、世界足部约束和双向变形
-src/truck.js                历史独立卡车实现，当前入口不加载
-src/refinement.js           历史细化模块，当前入口不加载
-vendor/                     本地 Three.js 与 addons
-blender/                    原有 Blender 路线，保留未改
-tests/motion_contract.py     动作合同、几何与双端操作检查
-tests/environment_visual_test.py 机库与地面真实渲染回归
-tests/ui_motion_test.py      按钮移动与低层预览语义回归
-tests/record_motion.py       生产画布录像与编码校验
-docs/motion-evidence/        历史视频、慢放、关键帧与测量
-docs/film-evidence/          历史造型截图与自动检查记录
-docs/yard-evidence/          历史动作实录与挂车截图
-docs/evidence/               历史造型证据
+three-home/
+├── index.html              页面结构、控件与模块入口
+├── styles.css              桌面与手机布局
+├── src/
+│   ├── app.js              场景装配、输入、相机、调度与 viewer 接口
+│   ├── optimus.js          唯一机器人／牵引车零件层级
+│   ├── robot-body.js       头部、机械核心与四肢装甲
+│   ├── coachwork.js        车身钣金、轮拱与折叠端点
+│   ├── parts.js            共用零件几何
+│   ├── surfaces.js         程序纹理与主体材质工具
+│   ├── kinematics.js       腿部 IK 与足底滚动
+│   ├── motion.js           步态、手势、动作切换与连续变形
+│   ├── road.js             车辆运动、转向、灯光与雨刷
+│   ├── freight.js          货厢、牵引销、支腿与门机构
+│   ├── studio.js           环境光照与接触阴影
+│   ├── hangar.js           世界地面、机库结构与环境雾
+│   ├── workshop.js         维修工位、程序表面与观察切除
+│   └── detail.js           按屏幕尺寸选择细节绘制范围
+├── vendor/                 本地 Three.js 与 addons
+├── assets/                 环境数据与来源说明
+├── tests/                  机械合同、交互、视觉与录制工具
+├── docs/                   历史证据、录像、测量及设计记录
+├── blender/                独立 Blender 建模探索
+└── requirements-dev.txt    Python 验收工具依赖
 ```
 
-原有 Blender 脚本和说明继续保留；网页不依赖 Blender，也未替换 `.blend` 或 GLB 文件。
+`src/truck.js`、`src/refinement.js` 是保留的历史实现，当前入口不加载。网页主体由 JavaScript 生成，不依赖 Blender，也没有接入 `.blend`／GLB 的导出加载流程。
 
-GitHub Pages 演示地址：<https://zhaojjjjjj.github.io/three-home/>。
+## 开发与测试
+
+**运行网页不需要以下开发依赖。** 浏览器检查使用 Playwright；图像比较使用 Pillow；只有录制视频时才需要额外安装 ffmpeg 和 ffprobe。
+
+### 准备独立测试环境
+
+以下命令以 macOS／Linux shell 为例，在仓库根目录执行。Windows 可使用对应的虚拟环境激活命令与环境变量写法。
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python -m playwright install chromium
+
+# 下方快速验证脚本使用共用启动器；置空后使用 Playwright Chromium。
+# detail_test.py 不适用此回退，运行时需覆盖为实际浏览器路径。
+export CHROME=""
+export MOTION_HEADLESS=1
+export VIEWER_URL=http://127.0.0.1:8000/
+```
+
+`requirements-dev.txt` 固定 Playwright `1.49.1` 和 Pillow `11.0.0`。虚拟环境是本地工具目录，不应提交。
+
+Windows PowerShell 可用 `.\.venv\Scripts\Activate.ps1` 激活，并用 `$env:VIEWER_URL = "http://127.0.0.1:8000/"` 等方式设置变量；`CHROME` 请指定本机实际浏览器路径。
+
+测试不会替你启动网页服务器。保持前述静态服务运行，再在另一个已激活虚拟环境的终端中执行检查；更改服务端口时同步修改 `VIEWER_URL`。
+
+### 建议的快速验证
+
+```bash
+# 非浏览器单测：输出目录生命周期、录制清理与捕获合同。
+python -B -m unittest discover -s tests -p '*_test.py' -v
+
+# 启动与机构子集；不等于完整动作或视觉验收。
+python -B tests/motion_contract.py --sections api,rig
+
+# 界面移动语义与维修层专项。
+python -B tests/ui_motion_test.py
+python -B tests/hangar_workshop_test.py
+```
+
+浏览器测试使用独立无头进程与临时上下文，不需要连接日常浏览器。软件渲染仍会占用本机资源，建议串行运行视觉与录制脚本；不要将其速度当作真机帧率。
+
+### 进一步检查
+
+| 入口 | 覆盖范围 |
+| --- | --- |
+| [`motion_contract.py`](tests/motion_contract.py) | `--sections` 可选 `api,rig,gait,gestures,transitions,ui`；默认不含仅启动用的 `api`。 |
+| [`ui_motion_test.py`](tests/ui_motion_test.py) | 动作按钮持续前进、手动接管、输入释放、程序化原地预览与世界地面。 |
+| [`hangar_workshop_test.py`](tests/hangar_workshop_test.py) | 维修层原始净空、UV／纹理、绘制预算、遮挡复位、取景及长程资源稳定。 |
+| [`road_test.py`](tests/road_test.py) | 车辆设备、前轮转向与驾驶／制动行为。 |
+| [`freight_test.py`](tests/freight_test.py) · [`freight_regression.py`](tests/freight_regression.py) | 挂接、摘厢、门与支腿联锁，以及货厢构建和重置回归。 |
+| [`motion_regression.py`](tests/motion_regression.py) | 动作回归；支持 `--core` 与 `--kinds`，不是 `--sections`。 |
+| [`detail_test.py`](tests/detail_test.py) | 细节分级、轮组与静态阴影回归；此入口需显式设置 `CHROME` 为本机浏览器路径。 |
+| [`environment_visual_test.py`](tests/environment_visual_test.py) | 机库、世界地面、视差与遮挡的实际画布回归。 |
+| [`optimization_test.py`](tests/optimization_test.py) | `layout,controls,render` 子集；包含布局、输入、渲染休眠和附件时序检查。 |
+| [`record_motion.py`](tests/record_motion.py) | 从生产画布录制视频、关键帧与接触图，并核验编码结果。 |
+
+`detail_test.py` 不使用共用启动器的浏览器回退。运行时需覆盖前面的空值，将下面的占位路径替换为本机实际 Chrome／Chromium 可执行文件：
+
+```bash
+CHROME="/path/to/chrome" python -B tests/detail_test.py
+```
+
+`tests/browser_check.py` 是 `motion_contract.py` 的兼容入口。完整环境与渲染验收仍有未闭环项，不能把快速验证或单个专项通过解释为整套测试全绿，见[验证边界](#验证边界)。
+
+### 保留媒体与录制
+
+测试输出默认位于唯一临时运行目录，**退出时清理**。设置 `KEEP_TEST_MEDIA=1` 才保留本次媒体；`MOTION_OUT`、`WORKSHOP_OUT` 等变量指定的是**输出父目录**，不是固定报告文件名。
+
+```bash
+# 保留本次维修层截图；控制台会打印实际运行目录。
+KEEP_TEST_MEDIA=1 WORKSHOP_OUT=./qa-output \
+  python -B tests/hangar_workshop_test.py
+
+# 已安装 ffmpeg / ffprobe，且二者都在 PATH 中时：
+KEEP_TEST_MEDIA=1 MOTION_OUT=./qa-output \
+  FFMPEG="$(command -v ffmpeg)" FFPROBE="$(command -v ffprobe)" \
+  python -B tests/record_motion.py --clips transform --views side
+```
+
+录像来自 `viewer.step()` 后提交的真实 WebGL 画布，不另建一套动画模拟。慢放由原视频减速产生，不生成补间姿态；`--views` 支持 `front`、`side` 或两者。
+
+画布读回使用 `?capture=1` 开启 `preserveDrawingBuffer`，视觉与录制工具会自动添加该参数。它不是画质开关；正常浏览无需开启。新输出请放在本地工作目录，不覆盖 `docs/` 中的历史证据。
+
+### 常用环境变量
+
+| 变量 | 用途 |
+| --- | --- |
+| `VIEWER_URL` | 已运行的页面地址，默认 `http://127.0.0.1:8000/`。 |
+| `CHROME` | 浏览器可执行文件路径；共用启动器置空时使用 Playwright Chromium，未设置时默认查找 macOS Chrome。`detail_test.py` 需显式路径。 |
+| `MOTION_HEADLESS` | 共用启动器默认 `1`，保持无头；`hangar_workshop_test.py` 固定无头。 |
+| `KEEP_TEST_MEDIA` | `1` 时保留本次测试输出，默认清理。 |
+| `MOTION_OUT`／`WORKSHOP_OUT`／`ENV_VISUAL_OUT`／`DETAIL_OUT` | 对应测试或录制的输出父目录；每次仍创建独立运行子目录。 |
+| `FFMPEG`／`FFPROBE` | 视频编码及探测工具路径；录制时建议显式指定，避免依赖本机默认路径。 |
+
+## 历史证据
+
+历史媒体用于追踪造型与机构演进，**不是当前提交的验收证书**。报告的生成时间、媒体归档时间和当前源码版本可能不同；自动断言通过与真人视觉认可也应分开判断。
+
+| 资料 | 内容 |
+| --- | --- |
+| [动作与货厢实录](docs/yard-evidence/README.md) | 2026-12-04 归档的变形、跑步、出拳和挂厢媒体；其中配套检查记录生成于 2026-12-02。 |
+| [连续机构与关键帧画廊](docs/motion-evidence/index.html) | 正侧面录像、四倍慢放、变形关键帧，以及[机构与动作说明](docs/motion-evidence/README.md)。 |
+| [逐帧测量](docs/motion-evidence/frame-metrics.json) · [录制清单](docs/motion-evidence/recording-manifest.json) | 足端、接触、姿态与视频编码的历史数据。 |
+| [造型截图](docs/film-evidence/robot.jpg) · [旧版检查记录](docs/film-evidence/checks.json) | 2026-12-02 版本的机器人、牵引车与特写对照。 |
+| [更早的造型对比](docs/evidence/README.md) | 早期外形调整与历史验证资料。 |
+
+## 静态部署
+
+项目没有构建产物目录。部署时保留仓库根目录结构，包括 `index.html`、`styles.css`、`favicon.svg`、`src/`、`vendor/`、`assets/` 和 `.nojekyll`；需要历史画廊时一并保留 `docs/`。
+
+当前 GitHub Pages 使用 **`main` 分支的根目录 `/`** 发布：
+
+1. 在仓库 **Settings → Pages** 中选择对应分支与目录。
+2. 将需要发布的改动提交并推送到该分支。
+3. 等待 `pages-build-deployment` 完成，再访问[在线演示](https://zhaojjjjjj.github.io/three-home/)。
+
+**本地保存不会自动更新线上。** 线上以已完成的 Pages 部署为准，可能晚于本地工作树。也可使用其他静态托管服务，不需要应用服务器或后端 API。
+
+## 常见问题
+
+**打开后空白或资源加载失败？** 先确认通过 HTTP 访问，而不是 `file://`；检查是否保留 `vendor/`、`src/` 与 `assets/` 的相对目录，以及浏览器是否支持 WebGL 2。控制台错误和 Network 中的失败请求有助于定位问题。
+
+**松开方向键后，为什么不继续自动走？** 手动输入会取消此前的按钮自动前进，这是控制语义，不是卡住。重新点击行走／奔跑即可再次自动前进。
+
+**货厢挂接按钮不可用？** 确认已经停车、厢门完全关闭且支腿动作结束。重挂时还要修正牵引销距离与朝向；首次挂接和摘厢后的重挂不是同一个流程。
+
+**浏览器测试提示找不到 Chrome？** 默认路径面向 macOS。使用共用启动器的脚本可设置 `CHROME=""` 选用已安装的 Playwright Chromium；`detail_test.py` 请设置完整可执行文件路径。
+
+**截图空白或测试后找不到文件？** 画布读回需使用 `?capture=1` 并先提交一帧；测试工具会处理此流程。媒体默认退出即清理，保留时请设置 `KEEP_TEST_MEDIA=1`，并查看控制台打印的实际子目录。
+
+## 范围与限制
+
+- **机构表达而非物理仿真**：步态、车辆和货厢以运动学及程序轨迹驱动，没有完整刚体、碰撞、轮胎摩擦或载重模拟。
+- **展示而非完整游戏**：当前以自由观察、动作、驾驶和摘挂为核心，没有任务关卡、计分系统或用户动作录制／回放入口。开发录像脚本不等于产品内回放。
+- **程序化网页主体**：不是电影模型提取或电影级扫描资产；`blender/` 是独立探索，不是已经打通的网页资产管线。
+- **有限验证覆盖**：桌面与模拟手机视口不等于所有设备；软件渲染测量也不等于手机真机 GPU 表现，不承诺统一帧率。
+
+### 验证边界
+
+机库可见性与完整渲染验收尚未全部闭环，已有屋顶相关检查和 SwiftShader 下雨刷回位 5 秒超时的未解决记录。维修层、交互或资源专项的通过不能替代这些检查，也不能据历史报告宣称当前版本全项通过。
+
+提交反馈时，建议附上浏览器与系统版本、视口尺寸、操作步骤、控制台信息及截图；区分画布内容、控件布局、机械行为与性能问题，便于复现。
+
+## 素材与许可
+
+- **环境素材**：Sergej Majboroda 为 Poly Haven 拍摄的 [Small Hangar 01](https://polyhaven.com/a/small_hangar_01)，按 [CC0](https://polyhaven.com/license) 提供。本地全景与 HDR 数据格式见 [`assets/README.md`](assets/README.md)。
+- **Three.js**：随仓库提供的库文件标注 MIT，见 [`vendor/three.module.js`](vendor/three.module.js) 中的第三方许可声明。
+- **项目代码**：仓库目前未提供覆盖原创代码的项目级 `LICENSE`。第三方素材或库的授权不能直接视为整个项目的授权；复用、修改或再分发前请确认适用许可。
+
+这是非官方的角色主题技术实验；相关角色、名称与标识的权利归各自权利方所有。
