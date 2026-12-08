@@ -9,9 +9,9 @@ function addInstances(group, name, geometry, material, placements, trackCutaway 
   mesh.name = name;
   mesh.receiveShadow = true;
   const transform = new THREE.Object3D();
-  placements.forEach(({x, z, width = 1, depth = 1, yaw = 0, color}, index) => {
-    transform.position.set(x, 0, z);
-    transform.scale.set(width, 1, depth);
+  placements.forEach(({x, y = 0, z, width = 1, height = 1, depth = 1, yaw = 0, color}, index) => {
+    transform.position.set(x, y, z);
+    transform.scale.set(width, height, depth);
     transform.rotation.y = yaw;
     transform.updateMatrix();
     mesh.setMatrixAt(index, transform.matrix);
@@ -148,6 +148,87 @@ function createCutawayUpdater(mesh, baseMatrices, cutaway) {
   };
 }
 
+function assemblyGeometry(parts) {
+  const box = new THREE.BoxGeometry();
+  const vertex = box.getAttribute('position'), normal = box.getAttribute('normal');
+  const positions = [], normals = [], colors = [], indices = [];
+  const color = new THREE.Color();
+  for (const [x, y, z, width, height, depth, finish, yaw = 0] of parts) {
+    const offset = positions.length / 3;
+    const cosine = Math.cos(yaw), sine = Math.sin(yaw);
+    color.set(finish);
+    for (let i = 0; i < vertex.count; i++) {
+      const px = vertex.getX(i) * width, py = vertex.getY(i) * height;
+      const pz = vertex.getZ(i) * depth;
+      positions.push(x + px * cosine + pz * sine, y + py, z - px * sine + pz * cosine);
+      normals.push(normal.getX(i) * cosine + normal.getZ(i) * sine,
+        normal.getY(i), -normal.getX(i) * sine + normal.getZ(i) * cosine);
+      colors.push(color.r, color.g, color.b);
+    }
+    for (let i = 0; i < box.index.count; i++) indices.push(offset + box.index.getX(i));
+  }
+  box.dispose();
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+function serviceStructurePlacements() {
+  const frames = [], rails = [];
+  const colors = new Map();
+  function part(placements, x, y, z, width, height, depth, finish) {
+    if (!colors.has(finish)) colors.set(finish, new THREE.Color(finish));
+    placements.push({x, y, z, width, height, depth, color: colors.get(finish)});
+  }
+  for (const z of [-5, 15, 35, 55]) {
+    for (const side of [-1, 1]) {
+      const x = side * 9.02;
+      part(frames, x, 2.82, z, .38, 5.64, .58, '#515a5d');
+      part(frames, x, .34, z, .52, .68, .72, '#b0955b');
+      part(frames, x, .51, z + .37, .53, .13, .025, '#4c4e46');
+      for (const offset of [-3.6, 3.6]) {
+        const panelZ = z + offset;
+        part(frames, side * 8.48, 2.66, panelZ, .16, 2.68, 3.1, '#607074');
+        part(frames, side * 8.37, 3.96, panelZ, .08, .11, 3.2, '#b39a62');
+        part(frames, side * 8.37, 1.37, panelZ, .08, .09, 3.2, '#8d7650');
+        for (const rib of [-1.4, 0, 1.4])
+          part(frames, side * 8.35, 2.66, panelZ + rib, .09, 2.5, .045, '#404e53');
+      }
+      part(frames, side * 8.85, 5.24, z, .52, .105, .86, '#b39a62');
+    }
+    part(frames, 0, 5.56, z, 18.15, .44, .68, '#4d5659');
+    part(frames, 0, 5.3, z, 16.6, .14, .82, '#717b7b');
+  }
+  for (const side of [-1, 1]) for (const z of [5, 25, 45]) {
+    const x = side * 5.25;
+    part(rails, x, 5.74, z, .22, .24, 19.6, '#5a6568');
+    for (const offset of [-.15, .15])
+      part(rails, x + offset, 5.63, z, .08, .08, 19.6, '#818887');
+    part(rails, x, 5.48, z - 3, .48, .18, .8, '#424b4f');
+    part(rails, x, 5.34, z - 3, .28, .075, .55, '#ad9258');
+  }
+  return {frames, rails};
+}
+
+function serviceFloorGeometry() {
+  const parts = [[0, .018, 0, 2.65, .036, 9.25, '#77766d']];
+  for (const side of [-1, 1]) {
+    parts.push([side * 1.245, .041, 0, .055, .012, 8.75, '#b29a64']);
+    parts.push([side * .77, .039, 0, .025, .01, 8.2, '#555c59']);
+  }
+  for (const z of [-4.18, 4.18]) {
+    parts.push([0, .04, z, 2.48, .012, .05, '#b29a64']);
+    for (let index = -4; index <= 4; index++)
+      parts.push([index * .22, .043, z, .095, .012, .22, '#535957', Math.PI / 5]);
+  }
+  return assemblyGeometry(parts);
+}
+
 function serviceStationGeometry() {
   const box = new THREE.BoxGeometry();
   const vertex = box.getAttribute('position'), normal = box.getAttribute('normal');
@@ -211,10 +292,31 @@ export function createWorkshop(scene) {
     vertexColors: true, metalness: .23, roughness: .73, envMapIntensity: .55
   });
   const equipment = addInstances(group, 'workshop-equipment', serviceStationGeometry(), finish, stations, true);
-  const updateCutaway = createCutawayUpdater(equipment.mesh, equipment.baseMatrices, equipment.cutaway);
+
+  const serviceArea = new THREE.Group();
+  serviceArea.name = 'workshop-service-area';
+  group.add(serviceArea);
+  const structure = serviceStructurePlacements();
+  const steel = new THREE.MeshStandardMaterial({metalness: .36, roughness: .7, envMapIntensity: .55});
+  const member = new THREE.BoxGeometry();
+  // Cut away individual members, not the empty space inside an entire portal.
+  const framework = addInstances(serviceArea, 'workshop-framework', member, steel, structure.frames, true);
+  const overhead = addInstances(serviceArea, 'workshop-overhead', member, steel, structure.rails, true);
+  const serviceFloor = new THREE.MeshStandardMaterial({
+    vertexColors: true, metalness: .08, roughness: .94
+  });
+  const floorStations = [];
+  for (let z = -8; z <= 52; z += 20) {
+    floorStations.push({x: -6.55, z});
+    floorStations.push({x: 6.55, z: z + 10});
+  }
+  addInstances(serviceArea, 'workshop-service-floor', serviceFloorGeometry(), serviceFloor, floorStations);
+
+  const cutaways = [equipment, framework, overhead].map(({mesh, baseMatrices, cutaway}) =>
+    createCutawayUpdater(mesh, baseMatrices, cutaway));
   return {
     update(camera, subjectBounds) {
-      updateCutaway(camera, subjectBounds);
+      for (const updateCutaway of cutaways) updateCutaway(camera, subjectBounds);
     }
   };
 }
