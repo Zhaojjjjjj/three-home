@@ -8,7 +8,8 @@
     const turn=yard && new URLSearchParams(location.search).get('route')==='turn';
     const title=yard?(turn?'转弯交付实录':'直线交付实录'):'机甲变形实录';
     panel.querySelector('h2').textContent=title;
-    const file=yard?'./assets/demos/'+(turn?'turn':'straight')+'.mp4':'./docs/yard-evidence/transform-side.mp4';
+    const clip=yard?(turn?'turn':'straight'):'transform-side';
+    const file='./assets/demos/'+clip+'.mp4';
     video.src=file;panel.querySelector('a').href=file;
     document.querySelector('#loading').hidden=true;
     document.querySelector('#statusText').textContent='备用影片';

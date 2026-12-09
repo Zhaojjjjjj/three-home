@@ -32,8 +32,9 @@ export function createAttempts(storage, now = () => performance.now()) {
       outcome: '进行中', stages: {[phase]: 0}};
     history.push(current); history = history.slice(-80); since = now(); save();
   }
-  function update(phase, active) {
+  function update(phase, active, collision) {
     if (!current) return;
+    if (phase === 'obstructed' && collision) current.collision = {...collision};
     if (current.phase !== phase) {
       accrue(); current.phase = phase; current.stages[phase] ??= 0; save();
     }

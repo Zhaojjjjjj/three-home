@@ -10,7 +10,7 @@ from experience_ui_test import activate, controlled_frames, drive_to, phase, tic
 from motion_contract import URL, launch_options, ready
 
 
-async def run():
+async def run(url=URL):
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(**launch_options())
         try:
@@ -21,7 +21,7 @@ async def run():
                 errors = []
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 try:
-                    await ready(page)
+                    await ready(page, url)
                     await page.locator('.yard-demo-link').click()
                     await page.wait_for_function('window.viewer?.ready')
                     assert await phase(page) == 'pickup'
@@ -54,7 +54,7 @@ async def run():
                         assert await phase(page) == 'pickup'
                         assert await page.locator('#recordDownload').get_attribute('href') is None
                     await page.locator('#jobExitBtn').click()
-                    await page.wait_for_url(urljoin(URL, './'))
+                    await page.wait_for_url(urljoin(url, './'))
                     await page.wait_for_function('window.viewer?.ready')
                     assert await page.evaluate('viewer.experience.inspect().mode') == 'free'
                     assert not errors, errors

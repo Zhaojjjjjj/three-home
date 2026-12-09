@@ -4,4 +4,4 @@
 
 ## 作业演示素材
 
-`demos/straight.mp4` 与 `demos/turn.mp4` 录自本项目的 WebGL 画布，分别展示直线和转弯作业从取货到支腿落地的完整操作。`demos/yard-mark.png` 是转弯场景专用的几何转向图案。替换货厢徽标时，将有权使用的图片放在本地并修改对应路线的 `skin.logo`。
+`demos/transform-side.mp4` 是首页降级播放的双向变形实录。`demos/straight.mp4` 与 `demos/turn.mp4` 录自本项目的 WebGL 画布，分别展示直线和转弯作业从取货到支腿落地的完整操作。`demos/yard-mark.png` 是转弯场景专用的几何转向图案。替换货厢徽标时，将有权使用的图片放在本地并修改对应路线的 `skin.logo`。

@@ -19,10 +19,10 @@ export function createExperience(route = getScenario()) {
 
   let acquired = false, parked = 0, unloading = false, waiting = false, coupling = null;
 
-  let deliveryRecord = null;
+  let deliveryRecord = null, collision = null;
 
   function reset() {
-    deliveryRecord = null;
+    deliveryRecord = null; collision = null;
     mode = 'free'; phase = ''; acquired = false; parked = 0; unloading = false; waiting = false; coupling = null;
   }
   function startTour(snapshot) {
@@ -45,7 +45,11 @@ export function createExperience(route = getScenario()) {
     waiting = false;
     if (!snapshot.eligible) { parked = 0; unloading = false; coupling = null; return; }
     if (phase === 'complete' || phase === 'obstructed') return;
-    if (snapshot.obstacle) { phase = 'obstructed'; waiting = false; return; }
+    if (snapshot.obstacle) {
+      collision = Object.freeze({obstacle:snapshot.obstacle, part:snapshot.contactPart, phase});
+      phase = 'obstructed';
+      return;
+    }
     if (coupling) {
       if (coupling.attach) {
         acquired = coupling.qualified && snapshot.attached && !snapshot.lowering;
@@ -90,6 +94,7 @@ export function createExperience(route = getScenario()) {
   return {
     startTour, skipTour: reset, startJob, recordCoupling, reset, update,
     inspect: () => ({mode, phase}),
+    get collision() { return collision; },
     get deliveryRecord() { return deliveryRecord; },
     get needsTick() { return waiting; }
   };

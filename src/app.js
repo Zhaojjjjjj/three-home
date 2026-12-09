@@ -143,7 +143,7 @@ const tourCopy={
   complete:['快速体验完成','你已完成观察、变形和驾驶。返回自由展示，或随时从操作帮助重新体验。']
 };
 const jobCopy={
-  obstructed:['货运试跑中止','车头或货厢碰到了黄色防撞柱。请重试并给弯内的厢尾留出余量。'],
+  obstructed:['货运试跑中止','请重试。'],
   transform:['01 / 05 · 准备牵引车','点击“变形 · 卡车”。黄色轮廓内是待取货厢；可随时查看取货位。'],
   pickup:['02 / 05 · 倒车挂接','按住 S / ↓ 倒车，让牵引座靠近黄色十字。对准并制动停车后，点击“挂接货厢”。'],
   transport:['03 / 05 · 牵引到交付区',jobRoute.directions],
@@ -166,16 +166,18 @@ function saveTourPreference(status){
 }
 const tractorEnvelope={halfWidth:Math.max(-truckBounds.min.x,truckBounds.max.x),rear:truckBounds.min.z,front:truckBounds.max.z};
 function obstacleContact(){
-  if(!onRoad()||!jobRoute.obstacles.length)return '';
-  return touchedPost(jobRoute,{x:root.position.x,z:root.position.z,yaw:root.rotation.y},tractorEnvelope) ||
-    (freight.attached && touchedPost(jobRoute,{x:freight.group.position.x,z:freight.group.position.z,yaw:freight.group.rotation.y},trailer));
+  if(!onRoad()||!jobRoute.obstacles.length)return null;
+  const front=touchedPost(jobRoute,{x:root.position.x,z:root.position.z,yaw:root.rotation.y},tractorEnvelope);
+  if(front)return {obstacle:front,contactPart:'tractor'};
+  const rear=freight.attached && touchedPost(jobRoute,{x:freight.group.position.x,z:freight.group.position.z,yaw:freight.group.rotation.y},trailer);
+  return rear ? {obstacle:rear,contactPart:'trailer'} : null;
 }
 function experienceSnapshot(eligible=false,coupling){
   const snapshot={transform:state.transform,transformTarget:state.transformTarget,x:root.position.x,z:root.position.z,
     yaw:root.rotation.y,velocity:motion.road.velocity,observation,eligible};
   if(experience.inspect().mode!=='job')return snapshot;
   coupling??=freight.couplingStatus();rig.mechanisms.hitch.getWorldPosition(hitchPosition);
-  return {...snapshot,obstacle:obstacleContact(),introduced:freight.introduced,attached:freight.attached,lowering:freight.lowering,
+  return {...snapshot,obstacle:'',...obstacleContact(),introduced:freight.introduced,attached:freight.attached,lowering:freight.lowering,
     doorsBusy:freight.doorsBusy,pinX:freight.group.position.x,pinZ:freight.group.position.z,pinYaw:freight.group.rotation.y,
     hitchX:hitchPosition.x,hitchZ:hitchPosition.z,distance:coupling.distance,yawError:coupling.yawError,aligned:coupling.aligned};
 }
@@ -200,6 +202,10 @@ const attemptDownload=document.querySelector('#attemptDownload');
 const pilotReview=document.querySelector('#pilotReview');
 pilotReview.hidden=!attempts.available;
 const phaseNames={transform:'变形',pickup:'取货挂接',transport:'运输',park:'驻车确认',unload:'摘厢',lowering:'支腿落地',recover:'重新挂接'};
+function collisionSummary(collision){
+  const part=collision.part==='trailer'?'货厢':'车头';
+  return `${phaseNames[collision.phase] || collision.phase}时，${part}碰到${collision.obstacle}`;
+}
 function showAttempts(){
   if(!pilotReview.open)return;
   const rows=attempts.recent(5);
@@ -210,7 +216,9 @@ function showAttempts(){
     const detail=longest?` · 用时最长：${phaseNames[longest[0]]} ${longest[1].toFixed(1)} 秒`:'';
     const retry=row.retry?` · 第 ${row.retry} 次重试`:'';
     const item=document.createElement('li');
-    item.textContent=`${row.name} v${row.version}${retry} · ${row.outcome}${detail}`;
+    const collision=row.collision;
+    const cause=collision ? ` · ${collisionSummary(collision)}` : '';
+    item.textContent=`${row.name} v${row.version}${retry} · ${row.outcome}${cause}${detail}`;
     return item;
   });
   document.querySelector('#attemptList').replaceChildren(...items);
@@ -258,7 +266,9 @@ function syncExperience(){
   const copy=(job?jobCopy:tourCopy)[phase];
   if(copy){
     const title=yardDemo&&job?copy[0].replace(/^\d+ \/ \d+ · /,''):copy[0];
-    setText(experienceStep,title);setText(experienceInstruction,copy[1]);
+    const hit=experience.collision;
+    const instruction=hit ? collisionSummary(hit)+'。'+(hit.part==='trailer'?'重试时给弯内的货厢留出余量。':'重试时让车头绕开防撞柱。') : copy[1];
+    setText(experienceStep,title);setText(experienceInstruction,instruction);
   }
 }
 function syncJobReadout(snapshot){
@@ -274,7 +284,7 @@ function syncJobReadout(snapshot){
   else if(Math.abs(snapshot.velocity)>.015)hint='先减速并制动停车';
   setText(jobReadout,`${pickup?'取货对准':'距交付点'} ${range.toFixed(1)}m · 角差 ${angle.toFixed(0)}° · ${hint}`);
 }
-function suspendExperience(){experience.update(0,experienceSnapshot(false));attempts.update(experience.inspect().phase,false);}
+function suspendExperience(){experience.update(0,experienceSnapshot(false));attempts.update(experience.inspect().phase,false,experience.collision);}
 function startTour(){inspection.close();if(experience.inspect().mode==='job')return;userView=null;orbitStart=null;tourSaved=false;experience.startTour(experienceSnapshot());syncExperience();wake();}
 function closeTour(skipped){
   if(skipped)saveTourPreference('skipped');
@@ -406,6 +416,14 @@ function syncModeStatus(truck,transforming){
   setText(actionNote,freight.attached?'货厢已挂接：请停车摘厢后再操作机器人或变形':'');
   setText(pauseButton,paused?'继续':'暂停');setPressed(pauseButton,paused);
 }
+function couplingBlocked(coupling){
+  if(experience.inspect().mode==='job' && !canObserve())return '继续作业后可摘挂';
+  if(Math.abs(motion.road.velocity)>.015)return '停车后可挂接或摘下';
+  if(freight.doorsBusy)return '关闭厢门后可摘挂';
+  if(freight.lowering)return '等待支腿落地';
+  if(!freight.attached && !coupling.aligned)return '倒车，将牵引座对准停放的货厢';
+  return '';
+}
 function syncRoadStatus(coupling){
   const drive=motion.road;
   setText(gear,drive.braking?'制动':drive.velocity>.015?'前进':drive.velocity<-.015?'倒车':'驻车');
@@ -413,17 +431,19 @@ function syncRoadStatus(coupling){
   setText(freightButton,freight.attached?'摘下货厢':'挂接货厢');
   setPressed(freightButton,freight.attached);
   const moving=Math.abs(drive.velocity)>.015;
-  const doorsBusy=freight.doorsBusy;
-  const disabled=moving || doorsBusy || freight.lowering || (!freight.attached && !coupling.aligned);
+  const reason=couplingBlocked(coupling);
+  const disabled=Boolean(reason);
   if(freightButton.disabled!==disabled)freightButton.disabled=disabled;
   const correction=coupling.distance>=.16?(coupling.longitudinal>.08?'向后接近':coupling.longitudinal<-.08?'向前微调':`牵引座偏${coupling.lateral>0?'右':'左'}`):'调整车头角度';
   const couplingHint=coupling.introduced&&!freight.attached?(coupling.aligned?'牵引销已对准 · 停车后可挂接':`倒车对准 · 距离 ${coupling.distance.toFixed(2)}m · 角差 ${Math.abs(coupling.yawError*180/Math.PI).toFixed(0)}° · ${correction}`):'';
-  const title=moving?'停车后可挂接或摘下':doorsBusy?'关闭厢门后可摘挂':freightButton.disabled?(couplingHint||'倒车，将牵引座对准停放的货厢'):'在牵引座挂接或摘下独立货厢';
+  const title=reason || '在牵引座挂接或摘下独立货厢';
   if(freightButton.title!==title)freightButton.title=title;
   if(doorsButton.hidden===freight.attached)doorsButton.hidden=!freight.attached;
   if(doorsButton.disabled!==(moving||freight.lowering))doorsButton.disabled=moving||freight.lowering;
   setText(doorsButton,freight.open?'关厢门':'开厢门');setPressed(doorsButton,freight.open);
-  if(couplingHint)setText(yardNote,couplingHint);
+  if(paused && reason)setText(yardNote,reason);
+  else if(couplingHint)setText(yardNote,couplingHint);
+  else if(yardNote.textContent==='继续作业后可摘挂')setText(yardNote,'');
   else if(coupling.aligned && yardNote.textContent.startsWith('倒车'))setText(yardNote,'');
 }
 function setPressed(button,value){if(button.getAttribute('aria-pressed')!==String(value))button.setAttribute('aria-pressed',String(value));}
@@ -434,10 +454,15 @@ function freeTractor(){
   setText(yardNote,'货厢已锁定，请停车摘厢后变形');return false;
 }
 function toggleFreight(){
-  if(!onRoad()||Math.abs(motion.road.velocity)>.015)return;
-  const before=experienceSnapshot(canObserve());
+  if(!onRoad())return;
+  const coupling=freight.couplingStatus();
+  if(couplingBlocked(coupling))return;
+  const before=experienceSnapshot(canObserve(),coupling);
   if(!freight.toggle())return;
-  experience.recordCoupling(before,experienceSnapshot(canObserve()));
+  const after=experienceSnapshot(canObserve());
+  experience.recordCoupling(before,after);
+  // Commit an accepted pickup before a pause can discard its pending edge.
+  if(after.attached && !before.attached)experience.update(0,after);
   setText(yardNote,freight.lowering?'正在放下货厢支腿':'牵引销锁定 · 支腿收起');
   if(!freight.lowering)viewPreset('overall');syncStatus();dirty=true;shadowDirty=true;wake();
 }
@@ -476,10 +501,13 @@ followButton.addEventListener('click',()=>{
 });
 speed.addEventListener('input',()=>{state.speed=Number(speed.value);document.querySelector('#speedVal').textContent=state.speed.toFixed(1)+'×';wake();});
 addEventListener('keydown',e=>{
-  if(inspection.active || e.metaKey||e.ctrlKey||e.altKey||e.target.matches('input,textarea,select,[contenteditable=true]'))return;
+  if(e.defaultPrevented || inspection.active || e.metaKey||e.ctrlKey||e.altKey)return;
+  const target=e.target;
+  if(target.isContentEditable || target.closest?.('input,textarea,select,video,summary'))return;
+  if(e.code==='Space' && target.closest?.('button,a[href]'))return;
   const accessory=({KeyL:'headlamps',KeyH:'hazards',KeyV:'wipers'})[e.code];
   if(onRoad()&&accessory){if(!e.repeat)toggleRoad(accessory);return;}
-  if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(onRoad()){handoffActionDrive();keys.add(e.code);updateInput();wake();}else if(!e.repeat && state.transform===0)action('punch');return;}
+  if(e.code==='Space'){e.preventDefault();if(onRoad()){handoffActionDrive();keys.add(e.code);updateInput();wake();}else if(!e.repeat && state.transform===0)action('punch');return;}
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();handoffActionDrive();keys.add(e.code);updateInput();wake();}
 });
 addEventListener('keyup',e=>{keys.delete(e.code);updateInput();wake();});
@@ -572,7 +600,7 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   if(!cameraTween&&userView){if(canObserve()&&cameraChanged(userView))observation++;userView=null;}
   const snapshot=experienceSnapshot(productionFrame&&canObserve(),coupling);
   experience.update(dt,snapshot);
-  if(productionFrame)attempts.update(experience.inspect().phase,canObserve());
+  if(productionFrame)attempts.update(experience.inspect().phase,canObserve(),experience.collision);
   syncExperience();syncJobReadout(snapshot);
   root.updateWorldMatrix(true,false);
   const transforming=state.transformTarget!==state.transform;
@@ -609,13 +637,23 @@ function reset(options={},restarting=false){
   lastFocus.copy(focus());viewPreset(state.view,true);draw(0);return motion.inspect();
 }
 function seekTransform(progress){resetInput();if(progress===1||freeTractor())motion.seekTransform(progress);draw(0,true);return motion.inspect();}
+const benchmarkMode=!yardDemo && new URLSearchParams(location.search).get('benchmark')==='1';
+let benchmarkFrame=null;
 function frame(now){
   frameHandle=null;inFrame=true;
   const dt=THREE.MathUtils.clamp((now-lastTime)/1000,0,.20);lastTime=now;
   let active=false,settling=false;
   if(!document.hidden && !paused){updateInput();active=advance(dt,input,false,true);}
   else if(!document.hidden && paused)settling=draw(0,false,dt);
-  if(!ready){ready=true;document.querySelector('#loading').hidden=true;window.viewer.ready=true;}
+  if(!ready){
+    ready=true;document.querySelector('#loading').hidden=true;window.viewer.ready=true;
+    if(benchmarkMode){
+      const readyMs=performance.now();
+      import('./device-benchmark.js').then(({installBenchmark})=>
+        installBenchmark(window.viewer, readyMs, callback=>{benchmarkFrame=callback;}));
+    }
+  }
+  benchmarkFrame?.(now);
   inFrame=false;
   if(!document.hidden && (!paused&&active||paused&&settling))frameHandle=requestAnimationFrame(frame);
 }

@@ -302,10 +302,11 @@ test('转弯时厢尾触柱中止本次试跑，重试清除碰撞状态', () =>
   const hit=touchedPost(route,pose,trailer);
   assert.equal(hit,post.name);
   assert.equal(touchedPost(route,{...pose,z:post.z+2},trailer),'');
-  const e=createExperience(route);pickup(e);e.update(.02,attached({obstacle:hit}));
+  const e=createExperience(route);pickup(e);e.update(.02,attached({obstacle:hit,contactPart:'trailer'}));
   e.update(.5,attached({pinX:20,pinZ:14,pinYaw:Math.PI/2}));
   assert.equal(e.inspect().phase,'obstructed');assert.equal(e.deliveryRecord,null);
-  pickup(e);assert.equal(e.inspect().phase,'transport');
+  assert.deepEqual(e.collision,{obstacle:post.name,part:'trailer',phase:'transport'});
+  pickup(e);assert.equal(e.inspect().phase,'transport');assert.equal(e.collision,null);
 });
 
 test('本地复盘保留重试、前台阶段时间、碰柱、完成和中断，可无存储使用', () => {

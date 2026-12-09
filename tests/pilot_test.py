@@ -18,10 +18,23 @@ async def read_attempts(page):
     return json.loads(Path(await download.path()).read_text())['attempts']
 
 
+async def paused_coupling(page, attached):
+    await activate(page, '#pauseBtn')
+    button = page.locator('#freightBtn')
+    assert await button.is_disabled(), '暂停时仍可摘挂'
+    await button.dispatch_event('click')
+    state = await page.evaluate('({attached:viewer.freight.attached, lowering:viewer.freight.lowering})')
+    assert state == {'attached': attached, 'lowering': False}, state
+    await activate(page, '#pauseBtn')
+    await tick(page, 15)
+    assert await button.is_enabled()
+
+
 async def route(page):
     await ready(page, URL + '?demo=yard&route=turn')
     async with controlled_frames(page):
         await drive_to(page, -4)
+        await paused_coupling(page, False)
         await activate(page, '#freightBtn')
         await tick(page, 20)
         result = await page.evaluate("""() => {
@@ -45,6 +58,8 @@ async def route(page):
           return {pose:v.experience.snapshot(), phase:v.experience.inspect().phase};
         }""")
         assert result['phase'] == 'unload', result
+        await paused_coupling(page, True)
+        assert await phase(page) == 'unload'
         await activate(page, '#freightBtn')
         await tick(page, 50)
         assert await phase(page) == 'complete'
@@ -65,7 +80,11 @@ async def route(page):
           return {phase:v.experience.inspect().phase, advance:stop.distanceTo(v.root.position)};
         }''')
         assert collision['phase'] == 'obstructed' and collision['advance'] < .001, collision
-        assert (await read_attempts(page))[-1]['outcome'] == '碰柱'
+        last = (await read_attempts(page))[-1]
+        assert '车头碰到内侧防撞柱' in await page.locator('#experienceInstruction').inner_text()
+        assert last['outcome'] == '碰柱'
+        assert last['collision'] == {'part': 'tractor', 'obstacle': '内侧防撞柱', 'phase': 'pickup'}
+        assert '车头' in await page.locator('#attemptList li').first.inner_text()
         await activate(page,'#jobRetryBtn')
     await page.locator('#jobExitBtn').click()
     await page.wait_for_function('window.viewer?.ready')
@@ -100,7 +119,8 @@ async def clock_check(page):
 
 async def inspection(page):
     await ready(page)
-    await page.locator('#inspection summary').click()
+    await page.locator('#inspection summary').press('Space')
+    assert await page.locator('#inspection').evaluate('el=>el.open'), '空格未展开机构观察'
     for label, val in [('头部收纳',22),('车桥承重',55),('车顶锁止',89)]:
         await page.get_by_role('button', name=label).click()
         assert await page.evaluate('Math.round(viewer.state.transform*100)') == val
@@ -113,12 +133,16 @@ async def inspection(page):
     await page.locator('#foldPosition').press('Escape')
     await page.wait_for_function('viewer.state.transform===0')
     assert await page.locator('#inspection summary').evaluate('el=>document.activeElement===el')
+    await page.locator('#inspection summary').evaluate('el=>el.blur()')
+    await page.keyboard.press('Space')
+    assert await page.evaluate("viewer.state.action==='punch'")
+    await page.evaluate('viewer.reset()')
     await page.locator('#transformBtn').click()
     await page.wait_for_function('viewer.state.transform>0.01')
     print('PASS three mechanical close-ups, scrub and return to normal input')
 
 
-async def fallback(browser, suffix, asset):
+async def fallback(browser, suffix, asset, url=URL):
     page = await browser.new_page()
     try:
         # Reload in the same tab with the normal renderer after the retry.
@@ -126,7 +150,7 @@ async def fallback(browser, suffix, asset):
           sessionStorage.setItem('failedOnce','1');const get=HTMLCanvasElement.prototype.getContext;
           HTMLCanvasElement.prototype.getContext=function(type,...args){return type.includes('webgl')?null:get.call(this,type,...args);};
         }""")
-        await page.goto(URL + suffix)
+        await page.goto(url + suffix)
         video = page.locator('#err video')
         await video.wait_for()
         assert (await video.get_attribute('src')).endswith(asset)
