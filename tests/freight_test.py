@@ -18,7 +18,10 @@ async def run():
 
 async def _run():
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(**launch_options())
+        options = launch_options()
+        options['headless'] = True
+        options['args'] += ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+        browser = await playwright.chromium.launch(**options)
         try:
             page = await browser.new_page(viewport={'width': 1440, 'height': 900})
             await ready(page)

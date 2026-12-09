@@ -7,7 +7,10 @@ from motion_contract import launch_options, ready
 
 async def run():
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(**launch_options())
+        options = launch_options()
+        options['headless'] = True
+        options['args'] += ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+        browser = await playwright.chromium.launch(**options)
         try:
             page = await browser.new_page(viewport={'width': 1440, 'height': 900})
             await ready(page)
@@ -23,6 +26,16 @@ async def run():
                 idle:!freight.active&&!freight.doorsBusy&&!freight.driveLocked};
             }''')
             assert initial['empty'] and initial['boundsEmpty'] and initial['idle'], initial
+            assert await page.evaluate('typeof viewer.freight.placeParked==="function"'), '缺少地面牵引销初始化 placeParked'
+            invalid = await page.evaluate('''() => {
+              const f=viewer.freight,positions=[null,{}, {x:NaN,y:0,z:0}, {x:0,y:Infinity,z:0},
+                {x:0,y:1,z:0}, {x:0,y:0,z:Infinity}];
+              const rejects=(position,yaw)=>{try{f.placeParked(position,yaw);return false;}
+                catch(error){return error instanceof TypeError&&error.message.includes('placeParked');}};
+              return {rejected:positions.every(p=>rejects(p,0))&&rejects({x:0,y:0,z:0},NaN),
+                lazy:f.group.children.length===0&&!f.introduced&&!f.group.visible};
+            }''')
+            assert invalid['rejected'] and invalid['lazy'], invalid
 
             moving = await page.evaluate('''() => {
               for(let i=0;i<30;i++)viewer.step(1/60,{forward:true});
@@ -66,7 +79,51 @@ async def run():
             assert result['reset']['hidden'] and result['reset']['children'] == result['reset']['builtChildren'], result
             assert result['reset']['refsStable'] and result['reset']['arraysStable'] and not result['reset']['active'], result
             assert result['retoggle'], result
-            print('PASS: lazy freight build, stable group/array identities, reset reuse, and isolated robot partMap')
+            print('PASS: lazy freight build, stable group/array identities, reset reuse, and isolated robot partMap', flush=True)
+            parked = await page.evaluate('''() => {
+              const {freight:f,THREE:T,rig,root}=viewer,initial=window.__freightRegressionInitial;
+              f.reset();
+              const refs={group:f.group,wheels:f.wheels,stands:f.stands,doors:f.doors,rearLamps:f.rearLamps};
+              const objects=[];f.group.traverse(o=>objects.push({o,geometry:o.geometry,material:o.material}));
+              const argument=new T.Vector3(0,0,-4),placed=f.placeParked(argument,0);argument.z=99;
+              const status=f.couplingStatus(),box=f.bounds();
+              const placement={placed,introduced:f.introduced,visible:f.group.visible,attached:f.attached,
+                lowering:f.lowering,open:f.open,doorAngle:f.doorAngle,active:f.active,
+                feetDown:f.stands.every(s=>s.position.y===0),pin:f.group.position.toArray(),
+                yaw:f.group.rotation.y,aligned:status.aligned,distance:status.distance,
+                bounds:!box.isEmpty()&&box.min.z<-9&&box.max.z>-4};
+              const before=JSON.stringify([f.group.position.toArray(),f.group.rotation.y,f.introduced,f.attached,f.lowering]);
+              let rejected=false;try{f.placeParked({x:0,y:0,z:NaN},0);}catch(e){rejected=e instanceof TypeError;}
+              const invalidSafe=rejected&&before===JSON.stringify([f.group.position.toArray(),f.group.rotation.y,f.introduced,f.attached,f.lowering]);
+              let reused=true;
+              for(let i=0;i<10;i++){
+                f.reset();reused=f.placeParked({x:i*.1,y:0,z:-4},i*.01)&&reused;
+              }
+              const after=[];f.group.traverse(o=>after.push(o));
+              reused=reused&&after.length===objects.length&&objects.every((r,i)=>r.o===after[i]&&
+                r.geometry===after[i].geometry&&r.material===after[i].material)&&
+                Object.keys(refs).every(k=>refs[k]===f[k])&&rig.partMap===initial.partMap&&
+                rig.partMap.every((part,i)=>part===initial.parts[i]);
+              root.updateMatrixWorld(true);
+              const hitch=rig.mechanisms.hitch.getWorldPosition(new T.Vector3());hitch.y=0;
+              f.placeParked(hitch,root.rotation.y);const coupled=f.toggle();f.update(1);
+              const attachedPin=f.group.position.toArray(),attachedYaw=f.group.rotation.y;
+              const attachedRefused=f.placeParked({x:0,y:0,z:-4},0)===false&&f.attached&&
+                f.group.position.toArray().every((n,i)=>n===attachedPin[i])&&f.group.rotation.y===attachedYaw;
+              const detached=f.toggle(),loweringRefused=f.placeParked({x:0,y:0,z:-4},0)===false&&f.attached&&f.lowering;
+              for(let i=0;i<80;i++)f.update(.05);
+              const grounded=!f.attached&&!f.lowering&&f.stands.every(s=>s.position.y===0);
+              const replaced=f.placeParked({x:1,y:0,z:-6},Math.PI/2)&&f.group.position.x===1&&
+                f.group.position.z===-6&&f.group.rotation.y===Math.PI/2&&!f.active;
+              return {placement,invalidSafe,reused,coupled,attachedRefused,detached,loweringRefused,grounded,replaced};
+            }''')
+            placement = parked['placement']
+            assert placement['placed'] and placement['introduced'] and placement['visible'], parked
+            assert not any(placement[k] for k in ('attached', 'lowering', 'open', 'active')), parked
+            assert placement['doorAngle'] == 0 and placement['feetDown'] and placement['pin'] == [0, 0, -4], parked
+            assert placement['yaw'] == 0 and not placement['aligned'] and placement['distance'] > .16 and placement['bounds'], parked
+            assert all(parked[k] for k in ('invalidSafe', 'reused', 'coupled', 'attachedRefused', 'detached', 'loweringRefused', 'grounded', 'replaced')), parked
+            print('PASS: parked kingpin placement, fail-before-mutation guards and ten-cycle identity reuse', flush=True)
         finally:
             await browser.close()
 

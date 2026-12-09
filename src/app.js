@@ -7,6 +7,8 @@ import { createFreight } from './freight.js';
 import { createOptimus } from './optimus.js';
 import { createMotion } from './motion.js';
 import { createDetail } from './detail.js';
+import { createExperience,jobRoute } from './experience.js';
+import { createYard } from './yard.js';
 
 const stage=document.querySelector('#stage');
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
@@ -77,6 +79,104 @@ const freightButton=document.querySelector('#freightBtn'),doorsButton=document.q
 const onRoad=()=>state.transform===1 && state.transformTarget===1;
 const setText=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
 let distanceChange=0,azimuthChange=0,tiltChange=0,autoFrame=true;
+const experience=createExperience(),experiencePanel=document.querySelector('#experience'),experienceBody=document.querySelector('#experienceBody');
+const tourButton=document.querySelector('#tourBtn'),tourSkipButton=document.querySelector('#tourSkipBtn'),tourDoneButton=document.querySelector('#tourDoneBtn');
+const jobButton=document.querySelector('#jobStartBtn'),jobActions=document.querySelector('#jobActions'),tourActions=document.querySelector('#tourActions');
+const experienceStep=document.querySelector('#experienceStep'),experienceInstruction=document.querySelector('#experienceInstruction'),experienceInvite=document.querySelector('#experienceInvite'),jobReadout=document.querySelector('#jobReadout');
+const pickupButton=document.querySelector('#pickupViewBtn'),yard=createYard(scene),hitchPosition=new THREE.Vector3();
+const tourCopy={
+  observe:['01 / 03 · 换个角度','选择正面、背部或头部视角，也可以在模型上拖拽旋转。原有控件始终可用。'],
+  transform:['02 / 03 · 看同一组零件变形','点击“变形 · 卡车”，等待机体完全变成牵引车。'],
+  drive:['03 / 03 · 驾驶三米','按住 W / ↑ 或下方前进按钮行驶至少 3 米；松开减速，空格或制动按钮刹车。'],
+  complete:['快速体验完成','你已完成观察、变形和驾驶。返回自由展示，或随时从操作帮助重新体验。']
+};
+const jobCopy={
+  transform:['01 / 05 · 准备牵引车','点击“变形 · 卡车”。黄色轮廓内是待取货厢；可随时查看取货位。'],
+  pickup:['02 / 05 · 倒车挂接','按住 S / ↓ 倒车，让牵引座靠近黄色十字。对准并制动停车后，点击“挂接货厢”。'],
+  transport:['03 / 05 · 牵引到交付区','沿中央通道向前，驶向绿色停靠轮廓。看距离读数提前减速，用空格或制动按钮停车。'],
+  park:['04 / 05 · 确认驻车','保持门关闭、朝向对齐并完全停稳，连续驻车 0.5 秒。移动、离焦或暂停都会重新确认。'],
+  unload:['04 / 05 · 可以摘厢','停靠已确认。保持原位、厢门关闭，点击“摘下货厢”；等待支腿真正落地。'],
+  lowering:['05 / 05 · 等待支腿落地','摘厢已经接受，支腿正在落下。不要移动或开门，落地后确认交付。'],
+  recover:['重新挂接即可继续','这次摘厢未完成交付。等支腿落地，倒车重新对准并挂接，再驶入绿色停靠区；也可以重试。'],
+  complete:['货运交付完成','货厢已在交付区独立停稳，支腿落地。可重试同一条作业，或退出并重置返回自由展示。']
+};
+const tourKey='three-home:tour:v1';
+let observation=0,userView=null,orbitStart=null,experienceFocused=true,tourPreference='',tourSaved=false,experienceView='';
+try{
+  const saved=JSON.parse(localStorage.getItem(tourKey));
+  if(saved?.version===1 && ['skipped','complete'].includes(saved.status))tourPreference=saved.status;
+}catch{document.querySelector('#experienceStorageNote').hidden=false;}
+function saveTourPreference(status){
+  tourPreference=status;
+  try{localStorage.setItem(tourKey,JSON.stringify({version:1,status}));}
+  catch{document.querySelector('#experienceStorageNote').hidden=false;}
+}
+function experienceSnapshot(eligible=false){
+  const snapshot={transform:state.transform,transformTarget:state.transformTarget,x:root.position.x,z:root.position.z,
+    yaw:root.rotation.y,velocity:motion.road.velocity,observation,eligible};
+  if(experience.inspect().mode!=='job')return snapshot;
+  const coupling=freight.couplingStatus();rig.mechanisms.hitch.getWorldPosition(hitchPosition);
+  return {...snapshot,introduced:freight.introduced,attached:freight.attached,lowering:freight.lowering,
+    doorsBusy:freight.doorsBusy,pinX:freight.group.position.x,pinZ:freight.group.position.z,pinYaw:freight.group.rotation.y,
+    hitchX:hitchPosition.x,hitchZ:hitchPosition.z,distance:coupling.distance,yawError:coupling.yawError,aligned:coupling.aligned};
+}
+function cameraPose(){return [...camera.position.toArray(),...controls.target.toArray()];}
+function cameraChanged(before,after=cameraPose()){return before.some((value,index)=>Math.abs(value-after[index])>1e-4);}
+function canObserve(){return !paused&&!document.hidden&&experienceFocused;}
+function userViewPreset(view){
+  const before=cameraPose();viewPreset(view);
+  if(canObserve()){
+    if(cameraTween)userView=before;
+    else if(cameraChanged(before))observation++;
+  }
+}
+function orbitPose(){
+  return [controls.getAzimuthalAngle(),controls.getPolarAngle(),camera.position.distanceTo(controls.target),
+    controls.target.x-root.position.x,controls.target.y,controls.target.z-root.position.z];
+}
+function syncExperience(){
+  const {mode,phase}=experience.inspect(),tour=mode==='tour',job=mode==='job',complete=phase==='complete';
+  if(tour&&complete&&!tourSaved){saveTourPreference('complete');tourSaved=true;}
+  const key=`${mode}:${phase}:${tourPreference}`;
+  if(key===experienceView)return;
+  const focus=document.activeElement;
+  if(!job&&jobActions.contains(focus))jobButton.focus({preventScroll:true});
+  else if(!tour&&tourActions.contains(focus)||tour&&complete&&focus===tourSkipButton)tourButton.focus({preventScroll:true});
+  experienceView=key;experiencePanel.dataset.mode=mode;experiencePanel.dataset.phase=phase;
+  experienceBody.hidden=mode==='free';tourButton.setAttribute('aria-expanded',String(tour));jobButton.setAttribute('aria-expanded',String(job));
+  tourButton.disabled=job;tourButton.title=job?'退出并重置后可重新开始引导':'';
+  tourActions.hidden=!tour;jobActions.hidden=!job;tourSkipButton.hidden=complete;tourDoneButton.hidden=!complete;
+  pickupButton.hidden=job&&!['transform','pickup','recover'].includes(phase);jobReadout.hidden=!job;
+  experienceInvite.hidden=Boolean(tourPreference)||job;
+  const copy=(job?jobCopy:tourCopy)[phase];
+  if(copy){setText(experienceStep,copy[0]);setText(experienceInstruction,copy[1]);}
+}
+function syncJobReadout(snapshot){
+  if(experience.inspect().mode!=='job')return;
+  const pickup=!snapshot.attached,range=pickup?snapshot.distance:Math.hypot(snapshot.pinX-jobRoute.delivery.x,snapshot.pinZ-jobRoute.delivery.z);
+  const angle=Math.abs((pickup?snapshot.yawError:Math.atan2(Math.sin(snapshot.pinYaw-jobRoute.yaw),Math.cos(snapshot.pinYaw-jobRoute.yaw)))*180/Math.PI);
+  const hint=snapshot.lowering?'支腿正在落地':snapshot.doorsBusy?'请先关闭厢门':Math.abs(snapshot.velocity)>.015?'先减速并制动停车':pickup?'对准后挂接':'保持驻车与朝向';
+  setText(jobReadout,`${pickup?'取货对准':'距交付点'} ${range.toFixed(1)}m · 角差 ${angle.toFixed(0)}° · ${hint}`);
+}
+function suspendExperience(){experience.update(0,experienceSnapshot(false));}
+function startTour(){if(experience.inspect().mode==='job')return;userView=null;orbitStart=null;tourSaved=false;experience.startTour(experienceSnapshot());syncExperience();wake();}
+function closeTour(skipped){
+  if(skipped)saveTourPreference('skipped');
+  resetInput();userView=null;orbitStart=null;experience.skipTour();syncExperience();wake();
+}
+tourButton.addEventListener('click',startTour);
+tourSkipButton.addEventListener('click',()=>closeTour(true));
+tourDoneButton.addEventListener('click',()=>closeTour(false));
+function startJob(){
+  reset();setPaused(false);
+  if(!freight.placeParked(jobRoute.pickup,jobRoute.yaw))throw new Error('作业初始化失败：货厢仍处于挂接或支腿过渡状态');
+  experience.startJob(experienceSnapshot());yard.show();viewPickup();syncExperience();syncJobReadout(experienceSnapshot());
+  dirty=true;shadowDirty=true;wake();
+}
+jobButton.addEventListener('click',startJob);
+document.querySelector('#jobRetryBtn').addEventListener('click',startJob);
+document.querySelector('#jobExitBtn').addEventListener('click',()=>reset());
+pickupButton.addEventListener('click',()=>viewPickup());
 
 function fitDistance(bounds,direction){
   if(!camera.aspect || !Number.isFinite(camera.aspect))return 0;
@@ -91,6 +191,7 @@ function fitDistance(bounds,direction){
 }
 
 function viewPreset(view='overall',immediate=false,worldAligned=false){
+  userView=null;orbitStart=null;
   state.view=view;autoFrame=true;dirty=true;
   const direction=new THREE.Vector3(...(view==='front'?[0,.08,1]:view==='side'?[1,.105,.008]:view==='back'?[-.69,.18,-1]:view==='head'?[.32,.06,1]:[.52,.11,1])).normalize();
   const truckDirection=view==='overall'?new THREE.Vector3(1.22,.43,1).normalize():direction.clone();
@@ -107,7 +208,7 @@ function viewPreset(view='overall',immediate=false,worldAligned=false){
     target=freight.group.localToWorld(new THREE.Vector3(0,1.25,-5.16));
     direction.set(-.48,.22,-1).normalize().applyAxisAngle(unitY,freight.group.rotation.y);
     distance=Math.max(4.35,3.80/camera.aspect);
-  }else if(freight.attached && view!=='head'){
+  }else if((freight.attached || freight.introduced && onRoad() && experience.inspect().mode==='job') && view!=='head'){
     root.updateMatrixWorld(true);
     const convoy=freight.bounds().clone().union(truckBounds.clone().applyMatrix4(root.matrixWorld));
     target=convoy.getCenter(new THREE.Vector3());distance=fitDistance(convoy,direction);
@@ -121,12 +222,22 @@ function viewPreset(view='overall',immediate=false,worldAligned=false){
   else cameraTween={fromPosition:camera.position.clone(),toPosition:position,fromTarget:controls.target.clone(),toTarget:target,time:0};
   lastFocus.copy(focus());lastTransform=state.transform;wake();
 }
+function viewPickup(){
+  if(!freight.introduced)return;
+  viewPreset('overall',true);root.updateMatrixWorld(true);
+  const bounds=transitionBounds.clone().applyMatrix4(root.matrixWorld).union(freight.bounds());
+  const direction=new THREE.Vector3(1.22,.62,1).normalize(),target=bounds.getCenter(new THREE.Vector3()),distance=fitDistance(bounds,direction);
+  autoFrame=false;cameraTween=null;controls.maxDistance=Math.max(24,distance*1.25);
+  controls.target.copy(target);camera.position.copy(target).addScaledVector(direction,distance);camera.lookAt(target);controls.update();
+  lastFocus.copy(focus());lastTransform=state.transform;wake();
+}
 const resize=new ResizeObserver(()=>{
   const width=stage.clientWidth,height=stage.clientHeight;if(!width||!height)return;
-  renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();viewPreset(state.view,true);
+  renderer.setSize(width,height);camera.aspect=width/height;camera.updateProjectionMatrix();
+  if(autoFrame)viewPreset(state.view,true);else wake();
 });resize.observe(stage);
-controls.addEventListener('start',()=>{cameraTween=null;autoFrame=false;interacting=true;wake();});
-controls.addEventListener('end',()=>{interacting=false;wake();});
+controls.addEventListener('start',()=>{userView=null;cameraTween=null;autoFrame=false;interacting=true;orbitStart=canObserve()?orbitPose():null;wake();});
+controls.addEventListener('end',()=>{if(orbitStart&&canObserve()&&cameraChanged(orbitStart,orbitPose()))observation++;orbitStart=null;interacting=false;wake();});
 controls.addEventListener('change',wake);
 const input={forward:false,back:false,left:false,right:false,brake:false},keys=new Set(),held=new Set(),releaseHolds=[];
 let actionForward=false;
@@ -187,11 +298,15 @@ function freeTractor(){
   if(!freight.attached)return true;
   setText(yardNote,'货厢已锁定，请停车摘厢后变形');return false;
 }
-freightButton.addEventListener('click',()=>{
-  if(!onRoad()||Math.abs(motion.road.velocity)>.015||!freight.toggle())return;
+function toggleFreight(){
+  if(!onRoad()||Math.abs(motion.road.velocity)>.015)return;
+  const before=experienceSnapshot(canObserve());
+  if(!freight.toggle())return;
+  experience.recordCoupling(before,experienceSnapshot(canObserve()));
   setText(yardNote,freight.lowering?'正在放下货厢支腿':'牵引销锁定 · 支腿收起');
   if(!freight.lowering)viewPreset('overall');syncStatus();dirty=true;shadowDirty=true;wake();
-});
+}
+freightButton.addEventListener('click',toggleFreight);
 doorsButton.addEventListener('click',()=>{
   if(!onRoad() || !freight.attached || Math.abs(motion.road.velocity)>.015)return;
   freight.open=!freight.open;setText(yardNote,freight.open?'厢门开启 · 驻车制动':'厢门关闭后解除制动');
@@ -214,10 +329,10 @@ function setTransformTarget(target){
   if(endpoint && state.view==='head')viewPreset('overall',true);resetInput();syncStatus();wake();
 }
 actionButtons.forEach(b=>b.addEventListener('click',()=>action(b.dataset.action)));
-document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>viewPreset(b.dataset.view)));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>userViewPreset(b.dataset.view)));
 transformButton.addEventListener('click',()=>setTransformTarget(state.transformTarget===1?0:1));
 document.querySelector('#camBtn').addEventListener('click',()=>viewPreset('overall',true,true));
-function setPaused(value){if(value)resetInput();paused=value;lastTime=performance.now();syncStatus();wake();}
+function setPaused(value){if(value){resetInput();userView=null;orbitStart=null;suspendExperience();}paused=value;lastTime=performance.now();syncStatus();wake();}
 pauseButton.addEventListener('click',()=>setPaused(!paused));
 followButton.addEventListener('click',()=>{
   state.follow=!state.follow;
@@ -232,8 +347,10 @@ addEventListener('keydown',e=>{
   if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(onRoad()){handoffActionDrive();keys.add(e.code);updateInput();wake();}else if(!e.repeat && state.transform===0)action('punch');return;}
   if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();handoffActionDrive();keys.add(e.code);updateInput();wake();}
 });
-addEventListener('keyup',e=>{keys.delete(e.code);updateInput();wake();});addEventListener('blur',resetInput);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput();else{lastTime=performance.now();wake();}});
+addEventListener('keyup',e=>{keys.delete(e.code);updateInput();wake();});
+addEventListener('blur',()=>{experienceFocused=false;userView=null;orbitStart=null;resetInput();suspendExperience();});
+addEventListener('focus',()=>{experienceFocused=true;wake();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){userView=null;orbitStart=null;resetInput();suspendExperience();}else{lastTime=performance.now();wake();}});
 document.querySelectorAll('[data-move]').forEach(b=>{
   const pointers=new Set(),heldKeys=new Set();
   const sync=()=>{const active=pointers.size>0||heldKeys.size>0;if(active)handoffActionDrive();held[active?'add':'delete'](b.dataset.move);b.classList.toggle('on',active);updateInput();wake();};
@@ -252,7 +369,7 @@ function renderScene(){
   if(updateShadows)renderStats.shadowUpdates++;
   renderer.render(scene,camera);renderStats.renders++;dirty=false;
 }
-function draw(dt=0,force=false,cameraDt=dt){
+function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   equipment.update(dt,onRoad(),motion.road);
   const wasLowering=freight.lowering;
   freight.update(dt);
@@ -289,6 +406,9 @@ function draw(dt=0,force=false,cameraDt=dt){
   vanContact.visible=freight.introduced;if(vanCenter){vanContact.position.set(vanCenter.x,.002,vanCenter.z);vanContact.rotation.set(-Math.PI/2,0,-freight.group.rotation.y);}
   syncStatus();
   const damping=controls.update();
+  if(!cameraTween&&userView){if(canObserve()&&cameraChanged(userView))observation++;userView=null;}
+  const snapshot=experienceSnapshot(productionFrame&&canObserve());
+  experience.update(dt,snapshot);syncExperience();syncJobReadout(snapshot);
   root.updateMatrixWorld(true);
   const transforming=state.transformTarget!==state.transform;
   subjectBounds.copy(transforming?transitionBounds:state.transform===1?truckBounds:robotBounds)
@@ -297,18 +417,19 @@ function draw(dt=0,force=false,cameraDt=dt){
   hangar.update(camera,subjectBounds);
   workshop.update(camera,subjectBounds);
   const motionActive=motion.active ?? (state.transformTarget!==state.transform || state.action!=='idle' || state.mode==='robot'&&!state.reducedMotion);
-  const nowActive=freight.active===true || cameraTween!==null || interacting || Object.values(input).some(Boolean) || Math.abs(motion.road.velocity)>.001 || Math.abs(motion.road.steer)>.002 || onRoad()&&equipment.active || motionActive;
+  const nowActive=experience.needsTick || freight.active===true || cameraTween!==null || interacting || Object.values(input).some(Boolean) || Math.abs(motion.road.velocity)>.001 || Math.abs(motion.road.steer)>.002 || onRoad()&&equipment.active || motionActive;
   const active=nowActive||damping||changed;
   if(force||changed||dirty||active)renderScene();
   return paused?cameraTween!==null||interacting||damping:active;
 }
-function advance(dt,commands,force=false){
+function advance(dt,commands,force=false,productionFrame=false){
   if(freight.driveLocked)handoffActionDrive();
   motion.update(dt,freight.driveLocked?{brake:true}:commands);
-  return draw(dt,force);
+  return draw(dt,force,dt,productionFrame);
 }
 function step(dt,override={}){advance(dt,override,true);return motion.inspect();}
 function reset(options={}){
+  experience.reset();yard.hide();userView=null;orbitStart=null;syncExperience();
   freight.reset();setText(yardNote,'');motion.reset(options);equipment.reset();state.follow=options.follow??true;state.view=options.view||'overall';cameraTween=null;resetInput();dirty=true;shadowDirty=true;
   speed.value=String(state.speed);document.querySelector('#speedVal').textContent=state.speed.toFixed(1)+'×';
   lastFocus.copy(focus());viewPreset(state.view,true);draw(0);return motion.inspect();
@@ -318,7 +439,7 @@ function frame(now){
   frameHandle=null;inFrame=true;
   const dt=Math.min((now-lastTime)/1000,.05);lastTime=now;
   let active=false,settling=false;
-  if(!document.hidden && !paused){updateInput();active=advance(dt,input);}
+  if(!document.hidden && !paused){updateInput();active=advance(dt,input,false,true);}
   else if(!document.hidden && paused)settling=draw(0,false,dt);
   if(!ready){ready=true;document.querySelector('#loading').hidden=true;window.viewer.ready=true;}
   inFrame=false;
@@ -326,5 +447,6 @@ function frame(now){
 }
 window.viewer={THREE,scene,root,rig,robot:rig,truck:{group:rig.group,wheels:rig.wheels},freight,motion,state,camera,controls,renderer,materials:M,viewPreset,
   get renderStats(){return {...renderStats};},
+  experience:Object.freeze({inspect:experience.inspect,snapshot:()=>experienceSnapshot()}),
   pause(){setPaused(true);},resume(){setPaused(false);},step,reset,seekTransform,setAction:programmaticAction,setTransformTarget,inspect:motion.inspect,ready:false};
 reset();wake();

@@ -127,6 +127,14 @@ export function createFreight(scene,materials,actor,hitch,isParked=()=>true){
     ensureBuilt();align();if(!freight.introduced)freight.group.rotation.y=actor.rotation.y;
     freight.introduced=true;freight.attached=true;freight.group.visible=true;freight.group.position.copy(pin);last.copy(pin);return true;
   }
+  function placeParked(position,yaw){
+    if(!position||!Number.isFinite(position.x)||position.y!==0||!Number.isFinite(position.z)||!Number.isFinite(yaw))
+      throw new TypeError('placeParked requires a finite ground kingpin position {x,y:0,z} and yaw');
+    if(freight.attached||freight.lowering)return false;
+    ensureBuilt();reset();
+    freight.group.position.set(position.x,0,position.z);freight.group.rotation.set(0,yaw,0);
+    freight.introduced=true;freight.group.visible=true;last.copy(freight.group.position);return true;
+  }
   function update(dt){
     if(!built||!freight.introduced)return;
     let changed=false;
@@ -189,6 +197,6 @@ export function createFreight(scene,materials,actor,hitch,isParked=()=>true){
       Math.abs(freight.doorAngle-(freight.open?2.65:0))>.003||freight.lowering||
       freight.stands.some(jack=>Math.abs(jack.position.y-(freight.attached&&!freight.lowering?.263:0))>.003))}
   });
-  return Object.assign(freight,{toggle,update,reset,canCouple,couplingStatus,bounds,
+  return Object.assign(freight,{toggle,placeParked,update,reset,canCouple,couplingStatus,bounds,
     center:()=>freight.group.localToWorld(new THREE.Vector3(0,1.09,(front+rear)/2))});
 }
