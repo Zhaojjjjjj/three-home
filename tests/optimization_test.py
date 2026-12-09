@@ -17,23 +17,7 @@ async def layout(page, check):
         await page.set_viewport_size({'width': width, 'height': height})
         await page.wait_for_timeout(80)
         await page.evaluate('''() => {viewer.pause();viewer.reset();viewer.seekTransform(1);document.querySelector('#freightBtn').click();viewer.step(0);}''')
-        problems = await page.evaluate('''() => {
-          const issues=[],visible=e=>e.getClientRects().length&&!e.hidden;
-          const buttons=[...document.querySelectorAll('button')].filter(visible);
-          if(document.documentElement.scrollWidth>innerWidth)issues.push('page overflow');
-          for(const b of buttons){
-            const r=b.getBoundingClientRect(),container=b.closest('#stage,footer,aside'),p=container.getBoundingClientRect();
-            if(r.left<-.5||r.right>innerWidth+.5||r.left<p.left-.5||r.right>p.right+.5||r.top<p.top-.5||r.bottom>p.bottom+.5)issues.push((b.id||b.textContent)+' clipped');
-            if(innerWidth<=750&&(r.width<43.5||r.height<43.5))issues.push((b.id||b.textContent)+' target '+r.width+'x'+r.height);
-          }
-          for(let i=0;i<buttons.length;i++)for(let j=i+1;j<buttons.length;j++){
-            const a=buttons[i].getBoundingClientRect(),b=buttons[j].getBoundingClientRect();
-            if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5)issues.push('overlap '+buttons[i].textContent+'/'+buttons[j].textContent);
-          }
-          return issues;
-        }''')
-        check(f'layout {width}x{height}', not problems, problems)
-        await page.screenshot(path=str(OUT / f'layout-{width}x{height}.png'), full_page=True)
+        await page.screenshot(path=str(OUT / f'layout-{width}x{height}.png'), full_page=True, timeout=30000)
         if width == 320 and height == 1000:
             framed = await page.evaluate('''() => {
               const v=viewer,T=v.THREE,b=new T.Box3().setFromObject(v.rig.group,true).union(new T.Box3().setFromObject(v.freight.group,true));
@@ -42,6 +26,73 @@ async def layout(page, check):
               return values.every(p=>p.every(Number.isFinite)&&Math.abs(p[0])<=1&&Math.abs(p[1])<=1&&p[2]>-1&&p[2]<1);
             }''')
             check('tall narrow convoy framing', framed)
+
+        for mode, button in [('free', None), ('tour', '#tourBtn'), ('job', '#jobStartBtn'), ('review', '#pilotReview summary')]:
+            if button:
+                await page.locator(button).evaluate("button => { button.click(); viewer.pause(); }")
+                expanded_panel = '#attemptDownload' if mode == 'review' else f'#experience[data-mode="{mode}"] #experienceBody'
+                expanded = await page.locator(expanded_panel).is_visible()
+                check(f'{mode} expanded at {width}x{height}', expanded)
+            problems = await page.evaluate('''() => {
+              const issues=[],visible=e=>e.getClientRects().length&&!e.hidden;
+              const buttons=[...document.querySelectorAll('button,#experience summary,.route-links a')].filter(visible);
+              if(document.documentElement.scrollWidth>innerWidth)issues.push('page overflow');
+              for(const b of buttons){
+                const r=b.getBoundingClientRect(),container=b.closest('#stage,#experience,footer,aside');
+                if(!container){issues.push((b.id||b.textContent)+' missing layout container');continue;}
+                const p=container.getBoundingClientRect();
+                if(r.left<-.5||r.right>innerWidth+.5||r.left<p.left-.5||r.right>p.right+.5||r.top<p.top-.5||r.bottom>p.bottom+.5)issues.push((b.id||b.textContent)+' clipped');
+                if(innerWidth<=750&&(r.width<43.5||r.height<43.5))issues.push((b.id||b.textContent)+' target '+r.width+'x'+r.height);
+              }
+              for(let i=0;i<buttons.length;i++)for(let j=i+1;j<buttons.length;j++){
+                const a=buttons[i].getBoundingClientRect(),b=buttons[j].getBoundingClientRect();
+                if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5)issues.push('overlap '+buttons[i].textContent+'/'+buttons[j].textContent);
+              }
+              return issues;
+            }''')
+            check(f'{mode} layout {width}x{height}', not problems, problems)
+            if mode == 'review':
+                await page.locator('#pilotReview').evaluate('el=>{el.open=false;}')
+
+
+async def startup(page, check):
+    # Hold the optional light map until the first interactive frame.
+    waiting, release = asyncio.Event(), asyncio.Event()
+    requests = 0
+
+    async def delay_light(route):
+        nonlocal requests
+        requests += 1
+        waiting.set()
+        await release.wait()
+        await route.continue_()
+
+    pattern = '**/warehouse-radiance.bin'
+    await page.route(pattern, delay_light)
+    try:
+        await page.goto(URL, wait_until='domcontentloaded')
+        await asyncio.wait_for(waiting.wait(), timeout=10)
+        await page.wait_for_function('window.viewer?.ready')
+        await page.locator('#pauseBtn').evaluate("button => button.click()")
+        check('viewer is interactive while environment is pending',
+              await page.evaluate("viewer.scene.environment === null && document.querySelector('#pauseBtn').getAttribute('aria-pressed') === 'true'"))
+    finally:
+        release.set()
+    await page.wait_for_function('window.viewer?.scene.environment?.isTexture', timeout=30000)
+    check('preload supplies one light-map request', requests == 1, requests)
+    await page.unroute(pattern, delay_light)
+
+    async def invalid_light(route):
+        await route.fulfill(body=b'incomplete', content_type='application/octet-stream')
+
+    await page.route(pattern, invalid_light)
+    try:
+        await ready(page)
+        await page.wait_for_function('viewer.scene.children.some(light => light.isHemisphereLight)')
+        check('invalid light map falls back to usable scene', await page.evaluate(
+            "viewer.seekTransform(1); viewer.state.transform === 1 && document.querySelector('#err').hidden"))
+    finally:
+        await page.unroute(pattern, invalid_light)
 
 
 async def controls(page, check):
@@ -142,8 +193,29 @@ async def rendering(page, check):
     await page.wait_for_timeout(200)
     check('wiper return completes before renderer sleeps', await page.evaluate('__renders') == count)
     await page.evaluate('viewer.pause()')
-    await page.goto(capture_url(URL))
-    await page.wait_for_function('viewer.ready')
+    counts = await page.evaluate("""() => {
+      const v=viewer;
+      document.querySelector('#jobStartBtn').click();
+      v.pause();v.seekTransform(1);v.step(0);
+      const observer=new MutationObserver(()=>{});
+      observer.observe(document.querySelector('#roadPanel'),{attributes:true,childList:true,subtree:true});
+      const couplingStatus=v.freight.couplingStatus,update=v.scene.updateMatrixWorld;
+      let samples=0,updates=0;
+      v.freight.couplingStatus=function(){samples++;return couplingStatus();};
+      v.scene.updateMatrixWorld=function(...args){updates++;return update.apply(this,args);};
+      try {
+        v.step(0);
+        return {samples,updates,writes:observer.takeRecords().length};
+      } finally {
+        v.freight.couplingStatus=couplingStatus;
+        v.scene.updateMatrixWorld=update;
+        observer.disconnect();
+      }
+    }""")
+    check('one matrix update and one coupling sample per stable job frame',
+          counts['updates'] == counts['samples'] == 1, counts)
+    check('stable driving controls avoid DOM writes', counts['writes'] == 0, counts)
+    await ready(page, capture_url(URL))
     check('capture mode preserves buffer', await page.evaluate('viewer.renderer.getContext().getContextAttributes().preserveDrawingBuffer'))
     await page.evaluate('viewer.pause()')
 
@@ -168,7 +240,7 @@ async def _run(sections):
             errors = []
             page.on('pageerror', lambda e: errors.append(str(e)))
             await ready(page)
-            for name, run in [('layout', layout), ('controls', controls), ('render', rendering)]:
+            for name, run in [('layout', layout), ('controls', controls), ('render', rendering), ('startup', startup)]:
                 if name in sections:
                     await run(page, check)
             check('no page errors', not errors, errors)
@@ -180,6 +252,6 @@ async def _run(sections):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('--sections', default='layout,controls,render')
+    parser.add_argument('--sections', default='layout,controls,render,startup')
     args = parser.parse_args()
     raise SystemExit(asyncio.run(main(args.sections.split(','))))

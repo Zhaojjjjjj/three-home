@@ -202,6 +202,195 @@ async def main(core, kinds=None):
         return await _run(core, kinds, output.path)
 
 
+async def turning_contacts(page, report):
+    for turn in ('left', 'right'):
+        metrics = await page.evaluate('''turn => {
+          const v=viewer,direction=new v.THREE.Vector3(),loads=[],swings=[];
+          let yawError=0,cameraError=0,samples=0;
+          v.reset({action:'walk',view:'side'});
+          const relativeHeading=()=>v.controls.getAzimuthalAngle()-v.root.rotation.y;
+          const initialHeading=relativeHeading();
+          for(let i=0;i<240;i++){
+            const frame=v.step(1/60,{forward:true,[turn]:true});
+            if(i<100)continue;
+            const cameraDelta=relativeHeading()-initialHeading;
+            cameraError=Math.max(cameraError,Math.abs(Math.atan2(Math.sin(cameraDelta),Math.cos(cameraDelta))));
+            for(const foot of frame.feet){
+              const leg=v.rig.joints['leg'+foot.side],patch=v.scene.getObjectByName('sole-contact-'+leg.side);
+              if(foot.stance&&Math.abs(foot.phase-.32)<.04){
+                leg.foot.getWorldDirection(direction);
+                const delta=Math.atan2(direction.x,direction.z)-v.root.rotation.y;
+                yawError=Math.max(yawError,Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta))));
+                loads.push(patch.material.opacity);samples++;
+              }
+              if(!foot.stance&&foot.soleMinY>.1)swings.push(patch.material.opacity);
+            }
+          }
+          v.seekTransform(1);
+          const hidden=['L','R'].every(s=>!v.scene.getObjectByName('sole-contact-'+v.rig.joints['leg'+s].side).visible);
+          return {samples,swings:swings.length,yawError,cameraError,planted:Math.min(...loads),raised:Math.min(...swings),hidden};
+        }''', turn)
+        report.check(f'{turn} turn follows mid-stance heading', metrics['samples'] > 4 and metrics['yawError'] < .15, metrics)
+        report.check(f'{turn} side preset keeps the turning actor in profile', metrics['cameraError'] < .002, metrics)
+        report.check(f'{turn} boot shadows follow support', metrics['swings'] > 4 and
+                     metrics['planted'] > metrics['raised'] + .1 and metrics['hidden'], metrics)
+
+
+async def steering_reversals(page, report):
+    results = await page.evaluate("""() => {
+      const v=viewer,T=v.THREE,rows=[];
+      for(const travel of ['forward','back','pivot'])for(const speed of [.6,1,1.8]){
+        v.motion.reset({action:'walk',speed});
+        const plants=new Map();
+        let samples=0,angleSum=0,centerCrossing=0,slip=0;
+        for(let i=0;i<420;i++){
+          const left=Math.floor(i/78)%2===0;
+          v.motion.update(1/60,{forward:travel==='forward',back:travel==='back',left,right:!left});
+          if(i<80)continue;
+          for(const f of v.inspect().feet){
+            if(!f.stance)continue;
+            const foot=v.rig.joints['leg'+f.side].foot;
+            const normal=foot.getWorldDirection(new T.Vector3());
+            const yaw=Math.atan2(normal.x,normal.z);
+            if(Math.abs(f.phase-.32)<.05){
+              const angle=yaw-v.root.rotation.y;
+              angleSum+=Math.abs(Math.atan2(Math.sin(angle),Math.cos(angle)));
+              samples++;
+            }
+            const plant=v.root.worldToLocal(new T.Vector3().fromArray(f.plant));
+            centerCrossing=Math.max(centerCrossing,(f.side==='R'?-1:1)*plant.x);
+            // Recover the ground anchor from the rolling heel or toe of the actual mesh.
+            const lever=f.pitch>=0?.40:-.20;
+            const contact=foot.localToWorld(new T.Vector3(0,-.08,lever));
+            contact.x-=Math.sin(yaw)*lever;contact.z-=Math.cos(yaw)*lever;
+            const key=f.side+':'+f.plantSerial;
+            if(plants.has(key))slip=Math.max(slip,contact.distanceTo(plants.get(key)));
+            else plants.set(key,contact);
+          }
+        }
+        rows.push({travel,speed,samples,meanAngle:angleSum/samples,centerCrossing,slip});
+      }
+      return rows;
+    }""")
+    for row in results:
+        report.check(f"{row['travel']} at {row['speed']}x replants into alternating turns",
+                     row['samples'] > 10 and row['meanAngle'] < .4 and
+                     row['centerCrossing'] < .025 and row['slip'] < .002, row)
+
+
+async def moving_preset(page, report):
+    rows = await page.evaluate("""() => {
+      const v=viewer,rows=[];
+      for(const follow of [true,false]){
+        function record(immediate){
+          v.reset({action:'run',view:'front',follow});
+          v.viewPreset('side',immediate);
+          for(let i=0;i<22;i++)v.step(1/30,{forward:true,left:true});
+          return {eye:v.camera.position.clone(),aim:v.controls.target.clone()};
+        }
+        const snap=record(true),tween=record(false);
+        rows.push({follow,eye:tween.eye.distanceTo(snap.eye),aim:tween.aim.distanceTo(snap.aim)});
+      }
+      return rows;
+    }""")
+    for row in rows:
+        report.check(f"moving side preset converges with follow={row['follow']}",
+                     row['eye'] < .002 and row['aim'] < .002, row)
+
+
+async def coasting_turns(page, report):
+    rows = await page.evaluate("""() => {
+      const v=viewer,rows=[];
+      for(const hz of [30,60,120])for(const turn of ['left','right']){
+        v.motion.reset();
+        const dt=1/hz,sign=turn==='left'?1:-1;
+        for(let i=0;i<hz;i++)v.motion.update(dt,{back:true,[turn]:true});
+        let backwards=0,wrongWay=0,pivot=0;
+        for(let i=0;i<hz;i++){
+          const before=v.root.rotation.y;
+          v.motion.update(dt,{[turn]:true});
+          const yaw=(v.root.rotation.y-before)*sign;
+          if(v.state.velocity<-.20){backwards++;if(yaw>0)wrongWay++;}
+          if(i>=hz*.6)pivot+=yaw;
+        }
+        rows.push({hz,turn,backwards,wrongWay,pivot});
+      }
+      return rows;
+    }""")
+    for row in rows:
+        report.check(f"reverse {row['turn']} release at {row['hz']}Hz coasts into a standing turn",
+                     row['backwards'] > 2 and row['wrongWay'] == 0 and row['pivot'] > .2, row)
+
+
+async def travel_reversals(page, report):
+    rows = await page.evaluate("""() => {
+      const v=viewer,rows=[];
+      for(const hz of [30,60,120])for(const action of ['walk','run'])for(const start of ['forward','back']){
+        const dt=1/hz,duty=action==='walk'?.64:.36,next=start==='forward'?'back':'forward';
+        v.motion.reset({action});
+        let side=null;
+        for(let i=0;i<hz*4&&!side;i++){
+          v.motion.update(dt,{[start]:true});
+          if(i>hz*1.3)side=v.inspect().feet.find(f=>!f.stance&&f.phase>=duty+.04&&f.phase<duty+.11)?.side;
+        }
+        let lead=null,ankleLead=null,lastPitch=0;
+        for(let i=0;side&&i<hz;i++){
+          v.motion.update(dt,{[next]:true});
+          const f=v.inspect().feet.find(f=>f.side===side);
+          if(f.stance){
+            const sign=next==='back'?-1:1;
+            lead=sign*(f.plant[2]-v.root.position.z);
+            ankleLead=sign*(f.ankle[2]-v.root.position.z);
+            break;
+          }
+          lastPitch=f.pitch;
+        }
+        rows.push({hz,action,start,lead,ankleLead,lastPitch});
+      }
+      return rows;
+    }""")
+    for row in rows:
+        report.check(f"{row['action']} {row['start']} reversal at {row['hz']}Hz lands into new stride",
+                     row['lead'] is not None and .1 < row['lead'] < .6 and .1 < row['ankleLead'] < .65
+                     and row['lastPitch'] * (1 if row['start'] == 'forward' else -1) > .04, row)
+
+
+async def transform_reversals(page, report):
+    rows = await page.evaluate("""() => {
+      const v=viewer,rows=[];
+      for(const hz of [30,60,120])for(const dir of [1,-1]){
+        const dt=1/hz,target=dir===1?1:0;
+        v.motion.reset();
+        v.motion.seekTransform(.5);
+        v.motion.setTransformTarget(target);
+        const step=()=>{v.motion.update(dt);return v.state.transform};
+        const a=step(),b=step(),cruise=(b-a)*hz;
+        v.motion.setTransformTarget(1-target);
+        let prev=b,speed=cruise,maxChange=0,turnaround=0;
+        for(let i=0;i<hz/2;i++){
+          const t=step(),rate=(t-prev)*hz;
+          maxChange=Math.max(maxChange,Math.abs(rate-speed));
+          turnaround=Math.max(turnaround,dir*(t-b));
+          prev=t;speed=rate;
+        }
+        // Also exercise a reversal one frame before the original endpoint.
+        v.motion.seekTransform(target-dir*dt*1.05/v.motion.duration);
+        v.motion.setTransformTarget(target);
+        step();
+        v.motion.setTransformTarget(1-target);
+        let hitOldEnd=false;
+        for(let i=0;i<7*hz && v.state.transform!==1-target;i++){if(step()===target)hitOldEnd=true;}
+        rows.push({hz,dir,cruise,speed,maxChange,turnaround,hitOldEnd,final:v.state.transform});
+      }
+      return rows;
+    }""")
+    for row in rows:
+        report.check(f"transform {row['dir']} reversal at {row['hz']}Hz brakes before changing direction",
+                     row['speed'] * row['dir'] < -.17 and 0 < row['turnaround'] < .011 and
+                     row['maxChange'] * row['hz'] < 1.81 and not row['hitOldEnd'] and
+                     row['final'] == (0 if row['dir'] == 1 else 1), row)
+
+
 async def _run(core, kinds, out):
     from playwright.async_api import async_playwright
     report = Report()
@@ -216,6 +405,12 @@ async def _run(core, kinds, out):
             await page.evaluate('window.viewer.pause()')
             installed = await page.evaluate(INSTALL_OBSERVER)
             report.check('actual mesh inventory covered', installed['bodyCovered'])
+            await moving_preset(page, report)
+            await turning_contacts(page, report)
+            await steering_reversals(page, report)
+            await coasting_turns(page, report)
+            await travel_reversals(page, report)
+            await transform_reversals(page, report)
             cases = [(60, 1, 109/60, 'release'), (60, 1, 32/60, 'transform'), (60, 1, 48/60, 'cancel')]
             if not core:
                 cases += [(hz, speed, 109/60, 'release') for hz in (30, 60, 120) for speed in (.6, 1, 1.8) if (hz, speed) != (60, 1)]

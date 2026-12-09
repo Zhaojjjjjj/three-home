@@ -63,6 +63,29 @@ async def _check():
             await page.evaluate('''() => {for(let i=0;i<140;i++)viewer.step(.05)}''')
             assert await page.evaluate('viewer.state.mode') == 'robot'
             assert not await lamp.is_visible()
+            for pedal in ('forward', 'back'):
+                handoff = await page.evaluate('''pedal => {
+                  const v=viewer,dt=1/60;
+                  v.reset({transform:1});
+                  for(let i=0;i<150;i++)v.motion.update(dt,{[pedal]:true,left:true});
+                  const position=v.root.position.clone(),initial=Math.abs(v.motion.road.velocity);
+                  v.setTransformTarget(0);v.step(dt);
+                  const braking={speed:Math.abs(v.motion.road.velocity),progress:v.state.transform,
+                    travel:position.distanceTo(v.root.position),tail:v.materials.tail.emissiveIntensity};
+                  v.setTransformTarget(1);v.step(dt,{[pedal]:true});
+                  const resumed=v.state.transform===1&&!v.motion.road.braking&&Math.abs(v.motion.road.velocity)>braking.speed;
+                  v.setTransformTarget(0);
+                  let lastSpeed,lastSteer,frames=0;
+                  while(v.state.transform===1&&frames++<180){
+                    lastSpeed=v.motion.road.velocity;lastSteer=v.motion.road.steer;
+                    v.motion.update(dt,{[pedal]:true,left:true});
+                  }
+                  return {initial,braking,resumed,progress:v.state.transform,lastSpeed,lastSteer,frames};
+                }''', pedal)
+                braking = handoff['braking']
+                assert 0 < braking['speed'] < handoff['initial'] and braking['travel'] > 0, handoff
+                assert braking['progress'] == 1 and braking['tail'] > 4 and handoff['resumed'], handoff
+                assert 0 < handoff['progress'] < 1 and handoff['lastSpeed'] == 0 and abs(handoff['lastSteer']) <= .002, handoff
             assert not errors, errors
             if os.environ.get('FILM_OUT'):
                 output = OUT

@@ -252,3 +252,75 @@ test('暂停期间的挂接和旧任务事件不能在恢复或重试后补记',
   assert.equal(experience.inspect().mode, 'free');
   assert.equal(experience.needsTick, false);
 });
+
+test('交付记录只在合格摘厢落地后生成，冻结终点数据并随重试清空', () => {
+  const e = createExperience();
+  pickup(e);
+  park(e);
+  e.recordCoupling(atDelivery(), atDelivery({ lowering: true }));
+  e.update(.05, atDelivery({ lowering: true }));
+  assert.equal(e.deliveryRecord, null);
+  e.update(.05, atDelivery({ attached: false, pinX: .1, pinZ: 20.05, pinYaw: Math.PI / 36 }));
+  const record = e.deliveryRecord;
+  assert.ok(Object.isFrozen(record));
+  assert.ok(Math.abs(record.offsetMeters - Math.hypot(.1,.05)) < 1e-8);
+  assert.ok(Math.abs(record.headingDegrees - 5) < 1e-8);
+  e.update(1, atDelivery({ pinZ: 0 }));
+  assert.equal(e.deliveryRecord, record);
+  e.startJob(snapshot(truck));
+  assert.equal(e.deliveryRecord, null);
+  e.update(.05, atDelivery({ attached: false }));
+  assert.equal(e.deliveryRecord, null);
+});
+
+import {getScenario, docking, touchedPost, trailer} from '../src/scenarios.js';
+import {createAttempts} from '../src/attempts.js';
+
+test('车位在自身坐标系内检查四角，平行越线不能卸厢，轻微斜停允许交付', () => {
+  for (const id of ['straight','turn']) {
+    const route=getScenario(id), {x,z,yaw}=route.delivery;
+    const pose=(lateral,angle)=>atDelivery({pinX:x+lateral*Math.cos(yaw),pinZ:z-lateral*Math.sin(yaw),pinYaw:yaw+angle});
+    const e=createExperience(route);pickup(e);
+    const over=pose(1,0);
+    assert.ok(docking(route,over).excess>.60);
+    e.update(.5,over);assert.equal(e.inspect().phase,'transport');
+    const tail=pose(0,.12);
+    const off=docking(route,tail);
+    assert.ok(!off.inside && off.corner.startsWith('厢尾'));
+    e.update(.5,tail);assert.equal(e.inspect().phase,'transport');
+    const within=pose(0,.025);
+    e.update(.5,within);assert.equal(e.inspect().phase,'unload');
+    e.recordCoupling(within,{...within,lowering:true});
+    e.update(.05,{...within,attached:false});
+    assert.equal(e.inspect().phase,'complete');assert.equal(e.deliveryRecord.inside,true);
+  }
+});
+
+test('转弯时厢尾触柱中止本次试跑，重试清除碰撞状态', () => {
+  const route=getScenario('turn'),post=route.obstacles[0];
+  const pose={x:post.x+5,z:post.z,yaw:Math.PI/2};
+  const hit=touchedPost(route,pose,trailer);
+  assert.equal(hit,post.name);
+  assert.equal(touchedPost(route,{...pose,z:post.z+2},trailer),'');
+  const e=createExperience(route);pickup(e);e.update(.02,attached({obstacle:hit}));
+  e.update(.5,attached({pinX:20,pinZ:14,pinYaw:Math.PI/2}));
+  assert.equal(e.inspect().phase,'obstructed');assert.equal(e.deliveryRecord,null);
+  pickup(e);assert.equal(e.inspect().phase,'transport');
+});
+
+test('本地复盘保留重试、前台阶段时间、碰柱、完成和中断，可无存储使用', () => {
+  const store=new Map(),storage={getItem:key=>store.get(key),setItem:(key,data)=>store.set(key,data)};
+  let clock=0;const a=createAttempts(storage,()=>clock),r=getScenario('turn');
+  a.start(r,'pickup',false);clock=1000;a.update('transport',true);
+  clock=3000;a.update('transport',false);clock=12000;a.update('transport',true);
+  clock=13000;a.start(r,'pickup',true);
+  clock=13500;a.update('obstructed',true);a.start(r,'pickup',true);
+  clock=14500;a.update('complete',true);a.start(r,'pickup',false);
+  const list=JSON.parse(createAttempts(storage).export()).attempts;
+  assert.deepEqual(list.map(row=>row.outcome),['重试','碰柱','交付完成','中断']);
+  assert.deepEqual(list[0].stages,{pickup:1,transport:3});
+  assert.deepEqual(list.map(row=>row.retry),[0,1,2,0]);
+  assert.equal(list[0].version,r.version);
+  const empty=createAttempts(null);empty.start(r,'pickup',false);empty.finish('退出');
+  assert.equal(JSON.parse(empty.export()).attempts[0].outcome,'退出');
+});

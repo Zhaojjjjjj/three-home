@@ -90,6 +90,7 @@ export function createHangar(scene){
     pool.mesh.setColorAt(slot,pool.colors[(variantIndex(cellX,cellZ,pool.colors.length)+variantOffset)%pool.colors.length]);
     return true;
   }
+  const columnBounds=new THREE.Box3();
   const columnMatrix=new THREE.Matrix4(),columnMin=new THREE.Vector3(),columnMax=new THREE.Vector3();
   const subjectCorners=Array.from({length:8},()=>new THREE.Vector3());
   const columnCorners=Array.from({length:8},()=>new THREE.Vector3());
@@ -145,7 +146,9 @@ export function createHangar(scene){
         columnProjection.minX<subjectProjection.maxX+margin&&
         columnProjection.maxY>subjectProjection.minY-margin&&
         columnProjection.minY<subjectProjection.maxY+margin;
-      const hide=!!overlaps;
+      columnBounds.set(columnMin,columnMax);
+      const nearLens=columnBounds.distanceToPoint(camera.position)<(columns.cutaway[slot] ? .8 : .55);
+      const hide=nearLens||!!overlaps;
       if(hide===!!columns.cutaway[slot])continue;
       columns.cutaway[slot]=hide?1:0;
       if(hide){

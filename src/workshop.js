@@ -127,10 +127,14 @@ function createCutawayUpdater(mesh, baseMatrices, cutaway) {
       worldMatrix.multiplyMatrices(mesh.matrixWorld, baseMatrix);
       equipmentBox.copy(geometry.boundingBox).applyMatrix4(worldMatrix);
       const canProject = targetVisible && projectedBounds(equipmentBox.min, equipmentBox.max, camera, corners, depths, equipmentProjection, projected);
+      const margin = cutaway[index] ? .025 : 0;
       const overlaps = canProject && equipmentProjection.minDepth < subjectProjection.maxDepth &&
-        equipmentProjection.maxX > subjectProjection.minX && equipmentProjection.minX < subjectProjection.maxX &&
-        equipmentProjection.maxY > subjectProjection.minY && equipmentProjection.minY < subjectProjection.maxY;
-      const hide = !!overlaps;
+        equipmentProjection.maxX > subjectProjection.minX-margin && equipmentProjection.minX < subjectProjection.maxX+margin &&
+        equipmentProjection.maxY > subjectProjection.minY-margin && equipmentProjection.minY < subjectProjection.maxY+margin;
+      // A frame next to the lens can fill the periphery even when the actor
+      // is clear. Keep it cut away until the camera leaves its immediate area.
+      const nearLens=equipmentBox.distanceToPoint(camera.position)<(cutaway[index] ? .8 : .55);
+      const hide = nearLens || !!overlaps;
       if (hide === !!cutaway[index]) continue;
       cutaway[index] = hide ? 1 : 0;
       if (hide) {
@@ -261,6 +265,11 @@ function serviceStructurePlacements() {
       part(frames, x, .51, z + .37, .53, .13, .025, '#4c4e46');
       for (const offset of [-3.6, 3.6]) {
         const panelZ = z + offset;
+        // Each screen is bolted to the slab independently of the overhead rail.
+        for (const foot of [-1.25,1.25]) {
+          part(frames,side*8.56,1.98,panelZ+foot,.12,3.96,.12,'#566063');
+          part(frames,side*8.56,.045,panelZ+foot,.34,.09,.30,'#414946');
+        }
         part(frames, side * 8.48, 2.66, panelZ, .16, 2.68, 3.1, '#607074');
         part(frames, side * 8.37, 3.96, panelZ, .08, .11, 3.2, '#b39a62');
         part(frames, side * 8.37, 1.37, panelZ, .08, .09, 3.2, '#8d7650');
@@ -279,6 +288,21 @@ function serviceStructurePlacements() {
       part(rails, x + offset, 5.63, z, .08, .08, 19.6, '#818887');
     part(rails, x, 5.48, z - 3, .48, .18, .8, '#424b4f');
     part(rails, x, 5.34, z - 3, .28, .075, .55, '#ad9258');
+  }
+  // Fixed receiving bays on the west side offer a depth cue along the lane.
+  // The sections share the portal batch, including its per-member cutaway.
+  for (const z of [-14, 10, 34]) {
+    const x=-17.5;
+    part(frames,x,2.75,z,.24,5.5,9.2,'#515a59');
+    for (const edge of [-3.35,3.35]) {
+      part(frames,x+.22,2.45,z+edge,.29,4.9,.24,'#414a49');
+      part(frames,x+.42,.39,z+edge,.26,.78,.30,'#ab8b4c');
+    }
+    part(frames,x+.22,4.94,z,.32,.30,7.0,'#7a817c');
+    for (let slat=0;slat<12;slat++) {
+      const y=.22+slat*.39;
+      part(frames,x+.16,y,z,.12,.37,6.44,slat===8?'#889794':'#657171');
+    }
   }
   return {frames, rails};
 }
@@ -311,6 +335,14 @@ function serviceStationGeometry() {
     part(.398, .67, z, .028, .91, .48, '#45555d');
     part(.425, .99, z, .035, .045, .22, '#828d8d');
   }
+
+  // A recessed vent, latch and service gauge break up the flat cabinet face.
+  for (let row=0;row<5;row++)
+    part(.422,.40+row*.055,.52,.022,.018,.32,'#303a3a');
+  part(.428,.76,-.52,.025,.16,.10,'#343e40');
+  part(.451,.80,-.52,.03,.026,.075,'#adaba0');
+  part(.420,.81,0,.018,.19,.30,'#344344');
+  part(.431,.82,0,.012,.10,.19,'#929e91');
 
   part(-.04, .28, -1.45, .74, .56, .77, '#555b51');
   part(-.04, .57, -1.45, .79, .07, .82, '#71766a');

@@ -3,7 +3,7 @@ import {canvasTexture} from './surfaces.js';
 import {createHangar} from './hangar.js';
 import {createWorkshop} from './workshop.js';
 
-export async function createStudio(scene,renderer) {
+async function loadEnvironment(scene,renderer) {
   const response=await fetch(new URL('../assets/warehouse-radiance.bin',import.meta.url));
   if(!response.ok)throw new Error('无法读取机库光照');
   const bytes=await response.arrayBuffer();
@@ -11,8 +11,21 @@ export async function createStudio(scene,renderer) {
   const radiance=new THREE.DataTexture(new Uint16Array(bytes),512,256,THREE.RGBAFormat,THREE.HalfFloatType);
   radiance.flipY=true;radiance.mapping=THREE.EquirectangularReflectionMapping;radiance.needsUpdate=true;
   const generator=new THREE.PMREMGenerator(renderer);
-  scene.environment=generator.fromEquirectangular(radiance).texture;generator.dispose();radiance.dispose();
-  scene.environmentRotation.y=-.43;scene.environmentIntensity=.95;renderer.toneMappingExposure=1.03;
+  try {
+    scene.environment=generator.fromEquirectangular(radiance).texture;
+  } finally {
+    generator.dispose();
+    radiance.dispose();
+  }
+  scene.environmentRotation.y=-.43;scene.environmentIntensity=.95;
+}
+
+export function createStudio(scene,renderer) {
+  const environmentReady=loadEnvironment(scene,renderer).catch(error=>{
+    console.warn('机库环境光加载失败，已启用备用照明',error);
+    scene.add(new THREE.HemisphereLight('#fff1dd','#756f68',1.1));
+  });
+  renderer.toneMappingExposure=1.03;
   const hangar=createHangar(scene);
   const workshop=createWorkshop(scene);
   const key=new THREE.DirectionalLight('#fff1d6',1.65);key.position.set(-3.4,6.3,3.65);key.castShadow=true;scene.add(key,key.target);
@@ -26,5 +39,5 @@ export async function createStudio(scene,renderer) {
   });
   const contact=new THREE.Mesh(new THREE.PlaneGeometry(2.55,1.7),new THREE.MeshBasicMaterial({map:shadow,transparent:true,depthWrite:false,fog:false}));
   contact.name='actor-contact-shadow';contact.rotation.x=-Math.PI/2;contact.position.y=.002;scene.add(contact);
-  return {key,contact,hangar,workshop};
+  return {key,contact,hangar,workshop,environmentReady};
 }

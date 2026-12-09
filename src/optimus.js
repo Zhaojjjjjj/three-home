@@ -85,18 +85,36 @@ export function createOptimus(M) {
 
   // Paired rear shields rotate about their top edge to close the cab roof.
   for(const s of [-1,1]){
-    const roof=group(torso,`dorsal-to-roof-hinge.${s}`,[s*.285,1.15,-.37]);
+    const roof=group(torso,`dorsal-to-roof-hinge.${s}`,[s*.300,1.15,-.70]);
     fitSleeperRoof(p,roof,s);
-    roofs.push({g:roof,s});
+    const lift=group(torso,`roof-lift.${s}`);
+    const length=.82;
+    cyl(lift,.032,length,'gunmetal',[0,length/2,0]);
+    const sleeve=cyl(lift,.024,length,'brushed');
+    const piston=cyl(lift,.016,length,'chrome');
+    roofs.push({g:roof,s,lift,sleeve,piston,length});
   }
   const backWall=group(torso,'spine-to-rear-cab-wall',[0,.65,-.27]);
   fitRearBulkhead(p,backWall);
+  const pin=new THREE.Vector3();
+  function updateRoofLifts(){
+    for(const {g,s,lift,sleeve,piston,length} of roofs){
+      lift.position.set(s*.505,backWall.position.y-.40,backWall.position.z-.09);
+      g.updateMatrix();
+      pin.set(s*.205,-.016,-.01).applyMatrix4(g.matrix).sub(lift.position);
+      lift.rotation.x=Math.atan2(pin.z,pin.y);
+      const extension=pin.length();
+      sleeve.position.y=extension/2;
+      piston.position.y=extension-length/2;
+    }
+  }
+  updateRoofLifts();
   buildHead(p,head,neckSlide);
 
   function cabDoor(s){
     const dir=-s;
     const carrier=group(torso,`shoulder-to-cab-side.${s}`,[s*1.12,1.18,.04],[0,0,-s*.12]);
-    const rear=group(carrier,'rear-leaf-hinge',[dir*.50,0,-.05],[0,Math.PI,0]);
+    const rear=group(carrier,'rear-leaf-hinge',[dir*.50,0,-.05],[0,s*Math.PI,0]);
     const lower=group(carrier,'lower-leaf-hinge',[0,-.44,-.10],[Math.PI,0,0]);
     const lowerRear=group(rear,'rear-lower-leaf-hinge',[0,-.44,.10],[Math.PI,0,0]);
     const mechanism={s,carrier,rear,lower,lowerRear};fitCabDoor(p,mechanism);doors.push(mechanism);return carrier;
@@ -162,8 +180,8 @@ export function createOptimus(M) {
   const armL=arm(-1),armR=arm(1),legL=leg(-1),legR=leg(1);
   for(const s of [-1,1]){
     const carrier=group(torso,`front-axle-swing.${s}`,[s*.60,.035,-.10]);
-    axle(carrier,[-s*.24,0,0],.045,.09);
-    rod(carrier,[-s*.24,0,0],[-s*.095,.58,-.19],.032,'gunmetal');
+    axle(carrier,[-s*.04,0,0],.045,.09);
+    rod(carrier,[-s*.04,0,0],[-s*.095,.58,-.19],.032,'gunmetal');
     rod(carrier,[-s*.095,.58,-.19],[0,.58,-.19],.041,'steel');
     const knuckle=group(carrier,`steering-knuckle.${s}`,[0,.58,-.19]);knuckle.userData.side=s;knuckle.userData.steeringSign=-1;steering.push(knuckle);
     const w=wheel(knuckle,[0,0,0],.235,.17,`front-wheel.${s}`);w.userData.radius=.235;wheels.push(w);
@@ -176,7 +194,7 @@ export function createOptimus(M) {
   }
   const joints={hips,torso,head,armL,armR,legL,legR};
   const leaves=makeCoachwork(p,torso);
-  const mechanisms={neckSlide,chests,doors,roofs,stacks,frontCarriers,rearCarriers,bumper,bumperEnds,cod,skirts,hitch,grille,grilleWings,lights,sternum,backWall,leaves,steering,wipers};
+  const mechanisms={neckSlide,chests,doors,roofs,updateRoofLifts,stacks,frontCarriers,rearCarriers,bumper,bumperEnds,cod,skirts,hitch,grille,grilleWings,lights,sternum,backWall,leaves,steering,wipers};
   let components=0;body.traverse(o=>{if(o.isMesh)components+=o.isInstancedMesh?o.count:1;});
   batchStatic(body);
   const partMap=[];

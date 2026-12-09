@@ -17,6 +17,7 @@ import os
 import sys
 import traceback
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from qa_output import TestOutput
@@ -278,6 +279,32 @@ def quaternion_angle(a, b):
 
 async def rig_contract(page, report):
     await reset(page, action='idle', view='front', transform=0)
+    scan = Path(__file__).with_name('folding_clearance.js').read_text()
+    sweep = await page.evaluate(scan)
+    report.check('folding panels, limbs and axles clear each other on both sides through both directions',
+                 not sweep['crossings'], sweep)
+    report.check('moving coachwork panels clear automatically discovered neighbours',
+                 sweep['panels'] >= 12 and len(sweep['candidates']) > 0 and not sweep['discovered'], sweep)
+    report.check('roof lift pins track the panels with both cylinder stages engaged',
+                 sweep['pinError'] < 1e-5 and sweep['overlap'] > .02, sweep)
+    # An intersecting pair unknown to the hand-written list must be diagnosed.
+    await page.evaluate('''() => {
+      const T=viewer.THREE, fixture=new T.Group();
+      fixture.name='clearance-control';fixture.position.set(20,10,10);
+      const a=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial()),b=a.clone();
+      a.name='fixture-a';b.name='fixture-b';a.userData.clearancePanel=b.userData.clearancePanel=true;
+      b.position.x=.4;b.rotation.z=.18;fixture.add(a,b);viewer.rig.group.add(fixture);
+    }''')
+    try:
+        control = await page.evaluate(scan, True)
+        hit = control['discovered'].get('fixture-a / fixture-b', {})
+        report.check('new intersecting panels report pose, parts and camera without a manual pair',
+                     hit.get('direction') == 'forward' and hit.get('percent') == 0 and
+                     len(hit.get('hit', [])) == 2 and len(hit.get('cameraDirection', [])) == 3, hit)
+    finally:
+        await page.evaluate('''() => {const fixture=viewer.rig.group.getObjectByName('clearance-control');
+          fixture.children[0].geometry.dispose();fixture.children[0].material.dispose();fixture.removeFromParent();}''')
+    await reset(page, action='idle', view='front', transform=0)
     result = await page.evaluate(r'''() => {
       const v=window.viewer,q=window.__motionQA,forward=[],frames=[],violations=[];let previous=null,maxMirror=0;
       let maxLocal=0,maxWorld=0,maxAngle=0,maxSecondPosition=0,maxSecondAngle=0;
@@ -319,6 +346,35 @@ async def rig_contract(page, report):
       }
       return {frames,violations,wheelContacts,maxMirror,maxLocal,maxWorld,maxAngle,maxSecondPosition,maxSecondAngle,reversalPosition,reversalAngle,maxAnkleWidth,maxRailOffset,unsupportedFrames};
     }''')
+    original_viewport = page.viewport_size
+    try:
+        for viewport in [original_viewport, {'width': 390, 'height': 844}]:
+            await page.set_viewport_size(viewport)
+            framing = await page.evaluate("""() => {
+              const v=viewer,T=v.THREE,peaks={},point=new T.Vector3();
+              for(const view of ['front','side','overall','back']){
+                v.reset({view});
+                let peak=0;
+                for(let k=0;k<=40;k++){
+                  v.seekTransform(k/40);
+                  for(const mesh of v.rig.partMap){
+                    const source=mesh.isInstancedMesh?mesh:mesh.geometry;
+                    if(!source.boundingBox)source.computeBoundingBox();
+                    const {min,max}=source.boundingBox;
+                    for(const x of [min.x,max.x])for(const y of [min.y,max.y])for(const z of [min.z,max.z]){
+                      point.set(x,y,z).applyMatrix4(mesh.matrixWorld).project(v.camera);
+                      peak=Math.max(peak,Math.abs(point.x),Math.abs(point.y));
+                    }
+                  }
+                }
+                peaks[view]=peak;
+              }
+              return peaks;
+            }""")
+            report.check(f"moving parts remain in all four full-body views at {viewport['width']}px",
+                         max(framing.values()) < 1, framing)
+    finally:
+        await page.set_viewport_size(original_viewport)
     report.metrics['transform'] = result
     report.check('paired chassis rails travel beneath the cab instead of outside the wheel tracks', result['maxAnkleWidth'] < 1.20 and result['maxRailOffset'] < .36, {k: result[k] for k in ('maxAnkleWidth','maxRailOffset')})
     report.check('weight transfers from soles to tires without an unsupported frame', result['unsupportedFrames'] == 0, result['unsupportedFrames'])
@@ -631,7 +687,7 @@ async def ui_contract(browser, report):
             await page.wait_for_timeout(750)
             restored = await ui_snapshot(page)
             report.check(label + ' camera reset restores overall offset', math.dist([a - b for a, b in zip(baseline['camera'], baseline['target'])], [a - b for a, b in zip(restored['camera'], restored['target'])]) < .12)
-            for view, name in (('front', '正面'), ('back', '背部'), ('head', '头部'), ('overall', '整体')):
+            for view, name in (('front', '正面'), ('side', '侧面'), ('back', '背部'), ('head', '头部'), ('overall', '整体')):
                 before_view = await ui_snapshot(page)
                 button = page.get_by_role('button', name=name, exact=True)
                 await (button.tap() if mobile else button.click())

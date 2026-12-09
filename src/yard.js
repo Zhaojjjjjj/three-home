@@ -1,19 +1,30 @@
 import * as THREE from 'three';
-import { jobRoute } from './experience.js';
+import { getScenario } from './scenarios.js';
 
-export function createYard(scene) {
+export function createYard(scene, route = getScenario()) {
   let group;
   function show() {
     if (group) { group.visible = true; return; }
     group = new THREE.Group(); group.name = 'yard-job-markers';
     const marks = [];
-    for (const [position, color] of [[jobRoute.pickup, '#d2ac69'], [jobRoute.delivery, '#88bbad']]) {
-      const { x, z } = position;
-      for (const side of [-1, 1]) marks.push([x + side * 1.08, z - 2.5, .055, 5.8, 0, color]);
-      for (const end of [.4, -5.4]) marks.push([x, z + end, 2.2, .055, 0, color]);
-      marks.push([x, z, .6, .055, 0, color], [x, z, .055, .6, 0, color]);
-      marks.push([x, z + 1.25, .06, 1.1, 0, color]);
-      for (const side of [-1, 1]) marks.push([x + side * .18, z + 1.53, .06, .55, side * -.72, color]);
+    for (const [position, color] of [[route.pickup, '#d2ac69'], [route.delivery, '#88bbad']]) {
+      const {x, z, yaw} = position;
+      const {halfWidth, front, rear} = route.bay;
+      function mark(localX, localZ, width, length, angle = 0) {
+        marks.push([x + localX*Math.cos(yaw) + localZ*Math.sin(yaw),
+          z - localX*Math.sin(yaw) + localZ*Math.cos(yaw), width, length, yaw + angle, color]);
+      }
+      for (const side of [-1, 1]) {
+        mark(side*halfWidth, (rear+front)/2, .055, front-rear);
+        mark(side*.18, 1.53, .06, .55, side*-.72);
+      }
+      for (const end of [front,rear]) mark(0,end,2*halfWidth+.055,.055);
+      mark(0,0,.6,.055); mark(0,0,.055,.6); mark(0,1.25,.06,1.1);
+    }
+    for (const post of route.obstacles) {
+      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(post.radius,post.radius,1.3,16),
+        new THREE.MeshStandardMaterial({color:'#e5ae36',roughness:.65}));
+      mesh.position.set(post.x,.65,post.z); mesh.name=post.name; group.add(mesh);
     }
     const geometry = new THREE.PlaneGeometry().rotateX(-Math.PI / 2);
     const material = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false, depthWrite: false,

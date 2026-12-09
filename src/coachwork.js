@@ -45,12 +45,12 @@ export function makeCoachwork(parts,torso){
   };
   for(const side of [-1,1]){
     const signal=side>0?'signalL':'signalR';
-    const hood=hinge(`bonnet-wing.${side}`,[side*.045,.69,-.37],[halfTurn,0,-side*.09],[0,.84,.91],.27,.72);
+    const hood=hinge(`bonnet-wing.${side}`,[side*.64,.69,-.99],[halfTurn,0,-side*.09],[0,.84,.91],.27,.72);
     const crown=z=>.315-(z-.27)*.11;
     const width=z=>.464-(z-.27)*.052;
     const stations=[.248,.272,.42,.88,1.40,1.54,1.555].map(z=>{
       const w=width(z),h=crown(z),d=z-.91;
-      return [[side*(w-.035),-.351,d],[side*w,-.338,d],[side*w,h-.109,d],
+      return [[side*(w-.035),-.213,d],[side*w,-.200,d],[side*w,h-.109,d],
         [side*(w-.003),h-.070,d],[side*(w-.014),h-.038,d],[side*(w-.036),h-.014,d],
         [side*(w-.068),h-.004,d],[side*.032,h+.006,d],[side*.002,h+.010,d]];
     });
@@ -64,7 +64,7 @@ export function makeCoachwork(parts,torso){
     for(const z of [.35,1.43]){box(hood,[.015,.068,.026],'chrome',[side*x(z),-.184,z-.91],undefined,.004);}
     for(let i=0;i<7;i++){const z=.32+i*.032;box(hood,[.008,.068,.01],'gunmetal',[side*(x(z)+.003),.052,z-.91],[-.3,0,0],.002);}
 
-    const fender=hinge(`swept-front-fender.${side}`,[side*.86,.91,-.15],[.45,side*.60,side*.55],[side*.55,.285,1.01],.31,.74);
+    const fender=hinge(`swept-front-fender.${side}`,[side*1.24,.46,-.66],[halfTurn,0,0],[side*.55,.285,1.01],.31,.74);
     const arc=[],quarter=.34;
     for(let i=0;i<=50;i++){
       const z=-.76+1.354*i/50;
@@ -72,9 +72,11 @@ export function makeCoachwork(parts,torso){
       const lip=-.053+.291*arch;
       const top=.225+.091*Math.exp(-((z/.46)**2))-.029*(z+.30);
       const edge=.173-.065*Math.max(0,(-z-.36)/.40)-.025*Math.max(0,(z-.36)/.24);
-      arc.push([[-side*.21,top+.018,z],[side*(edge-.11),top+.016,z],[side*(edge-.048),top+.013,z],
+      // The inboard flange follows the taper of the bonnet side.
+      const inner=width(1.01+z)+.008-.55;
+      arc.push([[side*inner,top+.018,z],[side*(edge-.11),top+.016,z],[side*(edge-.048),top+.013,z],
         [side*(edge-.016),top+.003,z],[side*edge,top-.017,z],[side*(edge+.006),top-.043,z],
-        [side*(edge+.005),lip+.017,z],[side*(edge-.002),lip,z],[side*(edge-.021),lip-.003,z],[-side*.21,lip,z]]);
+        [side*(edge+.005),lip+.017,z],[side*(edge-.002),lip,z],[side*(edge-.021),lip-.003,z],[side*inner,lip,z]]);
     }
     strip(parts,fender,arc,'blue',-side);
     for(const [end,sign]of [[arc[0],-1],[arc.at(-1),1]]){
@@ -85,13 +87,13 @@ export function makeCoachwork(parts,torso){
     box(fender,[.017,.028,.076],signal,[side*.173,.218,.34],undefined,.004);
     box(fender,[.18,.068,.18],'blueShade',[side*.057,.222,.46],undefined,.012);
 
-    const lower=hinge(`cowl-and-cab-sill.${side}`,[side*.278,.60,-.37],[halfTurn,side*.12,-side*.14],[side*.297,.67,-.315],.35,.76);
-    loft(lower,[[-.18,.58,1.19],[.11,.59,1.19],[.32,.57,1.19],[.48,.57,1.16]],'blue');
-    loft(lower,[[.401,.577,.244,0,.528],[.508,.583,.235,0,.531],[.630,.581,.209,0,.474],[.672,.57,.195,0,.457]],'red');
-    box(lower,[.389,.035,.012],'redShade',[0,.578,.605],[-.48,0,0],.005);
-    for(let vent=0;vent<14;vent++)box(lower,[.012,.023,.008],'dark',[-.168+.026*vent,.580,.612],[-.48,0,0],.002);
-    box(lower,[.028,.018,1.14],'chrome',[side*.293,-.12,0],undefined,.005);
-    const tank=hinge(`diesel-saddle-and-steps.${side}`,[side*.38,-.12,-.18],[halfTurn,0,side*.19],[side*.505,.334,-.399],.39,.80);
+    const lower=hinge(`cowl-and-cab-sill.${side}`,[side*.308,.60,-.40],[halfTurn,0,0],[side*.297,.67,-.33],.35,.76);
+    loft(lower,[[-.18,.58,1.10],[.11,.59,1.10],[.32,.57,1.10],[.48,.57,1.08]],'blue');
+    loft(lower,[[.401,.577,.244,0,.427],[.508,.583,.235,0,.430],[.630,.581,.209,0,.373],[.672,.57,.195,0,.356]],'red');
+    box(lower,[.389,.035,.012],'redShade',[0,.578,.504],[-.48,0,0],.005);
+    for(let vent=0;vent<14;vent++)box(lower,[.012,.023,.008],'dark',[-.168+.026*vent,.580,.511],[-.48,0,0],.002);
+    box(lower,[.028,.018,1.08],'chrome',[side*.293,-.12,0],undefined,.005);
+    const tank=hinge(`diesel-saddle-and-steps.${side}`,[side*.47,-.18,.52],[halfTurn,0,side*.19],[side*.505,.292,-.399],.39,.80);
     cyl(tank,.149,.733,'brushed',[0,0,0],along,undefined,40);
     for(const z of [-.34,-.218,.208,.34])cyl(tank,.153,.021,'chrome',[0,0,z],along,undefined,40);
     cyl(tank,.034,.030,'steel',[side*.055,.146,.253],undefined,undefined,16);
@@ -100,14 +102,14 @@ export function makeCoachwork(parts,torso){
       for(let i=0;i<13;i++)box(tank,[.105,.004,.008],'gunmetal',[side*.169,y+.012,-.001+.032*i],undefined,.001);
       for(const z of [.013,.38])rod(tank,[side*.085,y+.014,z],[side*.175,y-.008,z],.011,'steel');
     }
-    const can=hinge(`air-cleaner-intake.${side}`,[side*.56,.78,-.275],[.13,0,side*.22],[side*.607,.937,.212],.41,.78);
+    const can=hinge(`air-cleaner-intake.${side}`,[side*.77,.78,-.26],[.13,0,side*.22],[side*.732,.937,.212],.41,.78);
     cyl(can,.083,.338,'brushed',undefined,undefined,undefined,40);cyl(can,.088,.023,'chrome',[0,.17,0],undefined,undefined,36);
     cyl(can,.086,.029,'chrome',[0,-.157,0],undefined,undefined,36);
     for(const y of [.085,-.083])cyl(can,.085,.011,'gunmetal',[0,y,0],undefined,undefined,32);
     for(let i=0;i<32;i++){const angle=i*Math.PI/16;rod(can,[Math.cos(angle)*.082,.087,Math.sin(angle)*.082],[Math.cos(angle)*.082,.153,Math.sin(angle)*.082],.0025,'chrome',.0025,5);}
     rod(can,[-side*.075,0,0],[-side*.132,0,0],.038,'dark');
 
-    const deck=hinge(`bogie-deck-and-rear-lamps.${side}`,[side*.27,.58,-.55],[halfTurn,0,side*.055],[side*.35,.59,-1.65],.55,.96);
+    const deck=hinge(`bogie-deck-and-rear-lamps.${side}`,[side*.33,.58,-.97],[halfTurn,0,0],[side*.35,.59,-1.65],.55,.96);
     box(deck,[.62,.099,1.41],'gunmetal',[0,.015,-.017],undefined,.017);
     const rearSkin=[];
     for(let i=0;i<=52;i++){
@@ -214,9 +216,9 @@ export function fitCabDoor(parts,mechanism){
   }
   box(carrier,[.011,.145,.010],'brushed',[dir*.265,-.214,.012],undefined,.002);
   sideWindow(parts,rear,dir,[[0,-.008],[.483,-.008],[.625,-.473],[0,-.478]],[[.028,-.036],[.467,-.036],[.587,-.414],[.033,-.438]],.020);
-  shape(rear,[[.020,-.024],[.470,-.024],[.588,-.425],[.020,-.449]],'dark',.008,-.103);
-  box(rear,[.070,.19,.043],'upholstery',[dir*.124,-.321,-.082],[0,0,dir*.17],.010);
-  box(rear,[.059,.064,.039],'upholstery',[dir*.144,-.202,-.078],[0,0,dir*.17],.008);
+  shape(rear,[[.020,-.024],[.470,-.024],[.588,-.425],[.020,-.449]],'dark',.008,-.033);
+  box(rear,[.070,.19,.043],'upholstery',[dir*.124,-.321,-.054],[0,0,dir*.17],.010);
+  box(rear,[.059,.064,.039],'upholstery',[dir*.144,-.202,-.054],[0,0,dir*.17],.008);
   rod(rear,[dir*.389,-.042,.012],[dir*.420,-.418,.012],.007,'rubber');
   rod(rear,[dir*.392,-.047,.016],[dir*.423,-.414,.016],.003,'brushed');
   const coachline=distance=>-.165-.102*Math.sin(distance*3.5-.32)-.040*Math.sin(distance*6.8);

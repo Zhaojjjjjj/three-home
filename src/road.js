@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 
-const wheelbase = 2.45;
+import {tractor} from './scenarios.js';
 const advance = (value, target, amount) => value + Math.sign(target-value)*Math.min(Math.abs(target-value),amount);
 
-export function createRoadDrive(actor, rig) {
+export function createRoadDrive(actor, rig, spec=tractor) {
   const road = {velocity:0, steer:0, braking:false, turn:0};
   function reset() {
     Object.assign(road,{velocity:0,steer:0,braking:false,turn:0});
@@ -13,11 +13,11 @@ export function createRoadDrive(actor, rig) {
     const pedal = Number(!!input.forward)-Number(!!input.back);
     road.turn = Number(!!input.left)-Number(!!input.right);
     const opposed = pedal*road.velocity < -.015;
-    road.braking = opposed || !!input.brake;
+    road.braking = opposed || !!input.brake || !!input.blocked;
     const target = road.braking ? 0 : pedal*(pedal<0 ? 1.35 : 2.9)*speed;
-    road.velocity = advance(road.velocity,target,dt*(road.braking?5.5:pedal?1.9:1.25));
+    road.velocity = input.blocked ? 0 : advance(road.velocity,target,dt*(road.braking?5.5:pedal?1.9:1.25));
     road.steer = THREE.MathUtils.damp(road.steer,road.turn*.52,7,dt);
-    const curvature = Math.tan(road.steer)/wheelbase;
+    const curvature = Math.tan(road.steer)/spec.wheelbase;
     for (const knuckle of rig.mechanisms.steering) {
       const inside = knuckle.userData.side || 0;
       const ackermann = Math.atan2(Math.tan(road.steer),1-inside*.60*curvature);

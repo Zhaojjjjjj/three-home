@@ -108,7 +108,7 @@ async def check_input_boundaries(page):
         idle();
         document.querySelector('[data-action="walk"]').click();tick(20);
         v.setTransformTarget(1);const transformStart=v.root.position.toArray();
-        tick(120);const transformEnd=v.root.position.toArray();tick(30);
+        settle(120);const transformEnd=v.root.position.toArray();settle(30);
         const transformStable=distance(transformEnd,v.root.position.toArray());
         const transformProgress=v.inspect().progress;
 
@@ -232,8 +232,8 @@ async def check_input_boundaries(page):
     for handoff in result['gestureHandoffs']:
         if handoff['gaitBlend'] < .5 or handoff['travel'] <= .3 or handoff['travelBeforeGait'] > .002:
             raise AssertionError(f'gesture-to-movement buttons must recover before auto-driving and enter a real gait: {handoff}')
-    if result['transformProgress'] <= .25:
-        raise AssertionError(f'transform cancellation did not start a transform: {result}')
+    if result['transformProgress'] != 1:
+        raise AssertionError(f'walk-to-truck handoff did not finish: {result}')
     if math.dist(result['followBefore'],result['followAfter']) > .002:
         raise AssertionError(f'camera follow-off should keep a world-fixed camera during manual drive: {result}')
     if math.dist([0,0,0],result['followRoot']) <= .3:

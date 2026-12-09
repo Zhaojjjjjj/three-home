@@ -28,10 +28,10 @@ export function createDetail(scene) {
   }
 
   // viewportHeight is the canvas height in CSS pixels, independent of DPR.
-  function update(camera, viewportHeight) {
+  function update(camera, viewportHeight, worldMatricesCurrent = false) {
     if (!(Number.isFinite(viewportHeight) && viewportHeight > 0))
       throw new Error(`Detail viewportHeight must be positive, received ${viewportHeight}`);
-    scene.updateWorldMatrix(true, true);
+    if (!worldMatricesCurrent) scene.updateWorldMatrix(true, true);
     camera.updateWorldMatrix(true, false);
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(projection, camera.coordinateSystem, camera.reversedDepth);

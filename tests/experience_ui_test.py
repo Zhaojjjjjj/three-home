@@ -18,7 +18,7 @@ async def controlled_frames(page):
       window.requestAnimationFrame=fn=>{queue.set(++serial,fn);return serial;};
       window.cancelAnimationFrame=id=>queue.delete(id);
       window.__experienceClock={
-        tick(count){for(let i=0;i<count;i++){now+=50;const callbacks=[...queue.values()];queue.clear();callbacks.forEach(fn=>fn(now));}},
+        tick(count,milliseconds=50){for(let i=0;i<count;i++){now+=milliseconds;const callbacks=[...queue.values()];queue.clear();callbacks.forEach(fn=>fn(now));}},
         rendering(enabled){v.renderer.render=enabled?render:()=>{};},
         get pending(){return queue.size;},
         restore(){v.pause();window.requestAnimationFrame=raf;window.cancelAnimationFrame=cancel;
@@ -98,8 +98,9 @@ async def phase(page):
 async def check_layout(page):
     result = await page.evaluate('''() => {
       const stage=document.querySelector('#stage').getBoundingClientRect(),card=document.querySelector('#experience').getBoundingClientRect(),deck=document.querySelector('.console-deck').getBoundingClientRect();
+      const disjoint=(a,b)=>a.bottom<=b.top+1 || b.bottom<=a.top+1 || a.right<=b.left+1 || b.right<=a.left+1;
       return {overflow:document.documentElement.scrollWidth>innerWidth,
-        stageHeight:stage.height,separate:card.top>=stage.bottom-1&&deck.top>=card.bottom-1,
+        stageHeight:stage.height,separate:disjoint(stage,card)&&disjoint(stage,deck)&&disjoint(card,deck),
         targets:[...document.querySelectorAll('#experience button')].filter(b=>!b.hidden&&b.getClientRects().length)
           .map(b=>({id:b.id,width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height}))};
     }''')
@@ -452,8 +453,12 @@ async def check_job(page, output, mobile=False, evidence=True):
         grounded = await page.evaluate('''() => ({attached:viewer.freight.attached,lowering:viewer.freight.lowering,
           feet:viewer.freight.stands.map(s=>new viewer.THREE.Box3().setFromObject(s,true).min.y)})''')
         assert not grounded['attached'] and not grounded['lowering'] and all(-1e-7 <= y < .003 for y in grounded['feet']), grounded
-        await tick(page, 100)
-        assert await page.evaluate('__experienceClock.pending') == 0, '完成的静止作业不能永久保持RAF'
+        # Sample before the browser can deliver a layout event and wake a fresh frame.
+        pending = await page.evaluate('''() => {
+          __experienceClock.tick(100);
+          return __experienceClock.pending;
+        }''')
+        assert pending == 0, '完成的静止作业不能永久保持RAF'
         await check_subject_frame(page)
         await check_layout(page)
         if evidence:

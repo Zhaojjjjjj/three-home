@@ -6,6 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#20221f">
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="preload" href="./assets/warehouse-radiance.bin" as="fetch" crossorigin="anonymous">
   <link rel="stylesheet" href="./styles.css">
   <title>擎天柱 · 机库</title>
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
@@ -22,8 +23,9 @@
       <nav class="views" aria-label="观察视角"><span class="section-label">观察视角</span>
         <button data-view="overall" aria-pressed="true"><span>整体</span><small aria-hidden="true">01</small></button>
         <button data-view="front" aria-pressed="false"><span>正面</span><small aria-hidden="true">02</small></button>
-        <button data-view="back" aria-pressed="false"><span>背部</span><small aria-hidden="true">03</small></button>
-        <button data-view="head" aria-pressed="false"><span>头部</span><small aria-hidden="true">04</small></button>
+        <button data-view="side" aria-pressed="false"><span>侧面</span><small aria-hidden="true">03</small></button>
+        <button data-view="back" aria-pressed="false"><span>背部</span><small aria-hidden="true">04</small></button>
+        <button data-view="head" aria-pressed="false"><span>头部</span><small aria-hidden="true">05</small></button>
       </nav>
       <div class="material-note"><span class="section-label">表面与结构</span><p><i class="swatch red"></i>红蓝车漆 <i class="swatch metal"></i>裸露金属</p><p>分层装甲 / 液压骨架 / 烟色玻璃</p></div>
     </aside>
@@ -36,12 +38,16 @@
         <button data-road="headlamps" aria-pressed="false" title="切换前照灯（L）">车灯</button>
         <button data-road="hazards" aria-pressed="false" title="切换危险警示灯（H）">双闪</button>
         <button data-road="wipers" aria-pressed="false" title="切换风挡雨刷（V）">雨刷</button>
-        <button id="freightBtn" aria-pressed="false">挂接货厢</button>
+        <button id="freightBtn" aria-describedby="yardNote" aria-pressed="false">挂接货厢</button>
         <button id="doorsBtn" aria-pressed="false" hidden>开厢门</button>
         <button data-move="brake" aria-label="驻车制动" title="按住制动">制动</button>
         <span id="yardNote" role="status" aria-live="polite"></span>
       </div>
-      <div id="err" role="alert" hidden></div>
+      <section id="err" aria-label="备用影片" hidden>
+        <h2>演示实录</h2><p>互动场景暂时无法运行。可以先观看实录，或重新加载 3D。</p>
+        <video controls playsinline preload="none" aria-label="场景操作实录"></video>
+        <div><button type="button">重新加载 3D</button> <a>打开影片</a></div>
+      </section>
     </section>
     <section id="experience" class="experience" aria-label="机库体验" data-mode="free" data-phase="">
       <div class="experience-bar"><div><span class="section-label">EXPLORE THE HANGAR</span><p id="experienceInvite">第一次来？用三个步骤认识这台机甲，也可以直接自由操作。</p><p id="jobStartNote">作业开始 / 重试会重置场景并继续模拟。</p></div><div class="experience-entry"><button id="tourBtn" aria-controls="experienceBody" aria-expanded="false">快速体验 / 操作帮助</button><button id="jobStartBtn" aria-controls="experienceBody" aria-expanded="false" aria-describedby="jobStartNote">开始作业（重置场景）</button></div></div>
@@ -50,6 +56,26 @@
         <div class="experience-actions" id="tourActions"><button id="tourSkipBtn">跳过引导</button><button id="tourDoneBtn" hidden>返回自由展示</button></div>
         <div class="experience-actions" id="jobActions" hidden><button id="pickupViewBtn">查看取货位</button><button id="jobRetryBtn" aria-describedby="jobStartNote">重试（重置场景）</button><button id="jobExitBtn">退出并重置</button></div>
       </div>
+      <div id="deliveryRecord" hidden>
+        <div><h2>交付记录</h2><p>本次模拟 · 支腿已落地</p></div>
+        <dl><div><dt>停靠偏差</dt><dd id="offsetReading"></dd></div><div><dt>朝向偏差</dt><dd id="headingReading"></dd></div></dl>
+        <a id="recordDownload" download="场内牵引交付记录.csv">下载记录（CSV）</a>
+      </div>
+      <details id="inspection">
+        <summary>机构分解观察</summary>
+        <div class="inspection-tools"><div role="group" aria-label="关键姿态"><button type="button" data-pose>头部收纳</button> <button type="button" data-pose>车桥承重</button> <button type="button" data-pose>车顶锁止</button></div>
+          <label for="foldPosition">变形进度 <output for="foldPosition">22%</output></label><input id="foldPosition" type="range" min="0" max="100" value="22"><p></p></div>
+      </details>
+      <div class="route-links">
+        <a class="yard-demo-link" href="?demo=yard">直线交付演示 →</a>
+        <a class="turn-demo-link" href="?demo=yard&amp;route=turn">90° 转弯交付 →</a>
+      </div>
+      <details id="pilotReview" hidden>
+        <summary>本标签页试跑复盘</summary>
+        <p id="attemptSummary"></p>
+        <ol id="attemptList" aria-label="最近试跑"></ol>
+        <button id="attemptDownload" type="button">导出全部记录（JSON）</button>
+      </details>
       <p id="experienceStorageNote" hidden>偏好仅本次有效：浏览器未允许保存体验记录。</p>
     </section>
   </main>
@@ -59,11 +85,12 @@
       <button id="transformBtn" class="transform" aria-pressed="false" aria-describedby="actionNote"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h13m-4-3 4 3-4 3M17 14H4m4-3-4 3 4 3"/></svg><span>变形 · 卡车</span></button>
     </div><span id="actionNote" role="status" aria-live="polite"></span></div>
     <div class="drive-controls"><div class="pad" role="group" aria-label="移动控制">
+      <button class="diagonal" data-steer="left" aria-label="前进并左转">↖</button><button class="diagonal" data-steer="right" aria-label="前进并右转">↗</button>
       <button data-move="forward" class="up" aria-label="前进">↑</button><button data-move="left" class="left" aria-label="左转">←</button><button data-move="back" class="down" aria-label="后退">↓</button><button data-move="right" class="right" aria-label="右转">→</button>
     </div><div class="speed-control"><label for="speed">移动速度 <output id="speedVal" for="speed">1.0×</output></label><input id="speed" aria-label="移动速度" type="range" min="0.4" max="2.2" step="0.1" value="1"><div class="camera-controls"><button id="camBtn">重置视角</button><button id="followBtn" aria-pressed="true">跟随：开</button><button id="pauseBtn" aria-pressed="false">暂停</button></div></div></div>
     <div class="keyboard-hint"><span>W A S D <small>移动与转向</small></span><span>SPACE <small id="spaceHint">出拳</small></span><p id="modeHint">行走/奔跑持续前进 · 方向键接管</p></div>
   </footer>
-  <script>const showError=m=>{const e=document.getElementById('err');e.hidden=false;e.textContent='场景未能正常运行：'+m;document.getElementById('loading').hidden=true;};addEventListener('error',e=>showError(e.message||'资源加载失败'));addEventListener('unhandledrejection',e=>showError(e.reason?.message||e.reason));</script>
+  <script src="./src/fallback.js"></script>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>

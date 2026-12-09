@@ -4,7 +4,7 @@ import base64
 import math
 from pathlib import Path
 
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw
 from playwright.async_api import async_playwright
 
 from motion_contract import URL, Report, capture_url, launch_options, ready
@@ -32,7 +32,7 @@ def load_image_pair(before_path, after_path):
     return before, after
 
 
-def background_change(before_path, after_path):
+def background_change(before_path, after_path, excluded_rects=()):
     before, after = load_image_pair(before_path, after_path)
     width, height = before.size
     difference = ImageChops.difference(before, after).convert('L')
@@ -43,6 +43,9 @@ def background_change(before_path, after_path):
             continue
         for y in range(int(height * .08), int(height * .54)):
             pixels[x, y] = 1
+    draw = ImageDraw.Draw(mask)
+    for left, top, right, bottom in excluded_rects:
+        draw.rectangle((left*width-2, top*height-2, right*width+2, bottom*height+2), fill=0)
     changed = sum(1 for value, keep in zip(difference.getdata(), mask.getdata())
                   if keep and value > 20)
     included = sum(mask.getdata())
@@ -165,10 +168,17 @@ async def check_turn_and_reverse(page):
 
 async def check_follow_off(page):
     await page.evaluate("viewer.reset({action:'idle',view:'side',follow:false});viewer.step(0)")
-    before_state = await page.evaluate('''() => ({
-      root:viewer.root.position.toArray(),
-      camera:viewer.camera.position.toArray()
-    })''')
+    # A walking actor can enter the edge of the frame on a wide canvas.
+    # Compare the fixed backdrop outside the actual subject at both endpoints.
+    sample = '''() => {
+      const v=viewer,T=v.THREE,b=new T.Box3().setFromObject(v.root,true),points=[];
+      for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z])
+        points.push(new T.Vector3(x,y,z).project(v.camera));
+      const xs=points.map(p=>(1+p.x)/2),ys=points.map(p=>(1-p.y)/2);
+      return {root:v.root.position.toArray(),camera:v.camera.position.toArray(),
+        rect:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
+    }'''
+    before_state = await page.evaluate(sample)
     before = OUT / 'hangar-follow-off-before.png'
     after = OUT / 'hangar-follow-off-after.png'
     await capture_canvas(page, before)
@@ -177,12 +187,9 @@ async def check_follow_off(page):
       for(let i=0;i<120;i++)viewer.step(.05,{forward:true});
       viewer.pause();
     }''')
-    after_state = await page.evaluate('''() => ({
-      root:viewer.root.position.toArray(),
-      camera:viewer.camera.position.toArray()
-    })''')
+    after_state = await page.evaluate(sample)
     await capture_canvas(page, after)
-    changed = background_change(before, after)
+    changed = background_change(before, after, (before_state['rect'], after_state['rect']))
     camera_delta = math.dist(before_state['camera'], after_state['camera'])
     travel = math.dist(before_state['root'], after_state['root'])
     if travel < 2.5 or camera_delta > .002:
@@ -236,8 +243,13 @@ async def check_long_range_coverage(page):
 
 
 async def check_floor_scale(page):
-    await page.evaluate("viewer.reset({action:'idle',view:'side'});viewer.step(0)")
-    await page.wait_for_timeout(250)
+    # Inspect bare concrete at walking-camera scale. The horizontal edges of
+    # equipment and roller doors in a side view are not floor seams.
+    await page.evaluate("""() => {
+      const v=viewer;v.reset({view:'side',follow:false});
+      v.controls.target.set(40,0,80);v.camera.position.set(40,9,80.1);
+      v.controls.update();v.step(0);
+    }""")
     path = OUT / 'hangar-floor.png'
     await capture_canvas(page, path)
     seams = long_floor_seams(path)
@@ -269,7 +281,7 @@ async def check_cell_boundary(page):
         return uv.toArray();
       };
       v.scene.updateMatrixWorld(true);
-      const phaseBefore=phase();
+      const phaseBefore=phase(),referenceCamera=v.camera.clone();
       v.camera.position.x+=.02;v.controls.target.x+=.02;v.controls.update();v.step(0,{});
       v.scene.updateMatrixWorld(true);
       const phaseAfter=phase();
@@ -279,9 +291,13 @@ async def check_cell_boundary(page):
       const furthestUnfogged=v.scene.fog.far*Math.sqrt(1+slope*slope*(1+v.camera.aspect*v.camera.aspect));
       v.camera.aspect=oldAspect;v.camera.updateProjectionMatrix();v.step(0,{});
       v.controls.enableDamping=true;
-      return {phaseBefore,phaseAfter,furthestUnfogged};
+      // The cells have moved but the reference lens has not. A 2 cm camera
+      // move itself causes measurable parallax in foreground workshop rails.
+      v.renderer.render(v.scene,referenceCamera);
+      const pixels=v.renderer.domElement.toDataURL().split(',')[1];
+      return {phaseBefore,phaseAfter,furthestUnfogged,pixels};
     }''')
-    await capture_canvas(page, after)
+    after.write_bytes(base64.b64decode(result.pop('pixels')))
     changed = background_change(before, after)
     if changed > .01 or math.dist(result['phaseBefore'], result['phaseAfter']) > 1e-6:
         raise AssertionError(f'cell reassignment must not move ground sampling or visible structures: changed={changed:.4f}, {result}')
@@ -418,7 +434,10 @@ async def check_subject_fog(page):
     before_white = OUT / 'hangar-subject-fog-white.png'
     # Keep the convoy and its contact shadows visible; environment fog must not alter them.
     await page.set_viewport_size({'width': 360, 'height': 1800})
-    await page.wait_for_function('viewer.camera.aspect < .25', timeout=10000)
+    await page.wait_for_function('''() => {
+      const stage=document.querySelector('#stage');
+      return Math.abs(viewer.camera.aspect-stage.clientWidth/stage.clientHeight)<.002;
+    }''', timeout=10000)
     await page.evaluate('''() => {
       const v=viewer;
       window.__fogRestore={background:v.scene.background,color:v.scene.fog.color.clone(),
@@ -470,9 +489,10 @@ async def check_roof_clearance(page):
       const v=viewer;
       v.reset({action:'idle',view:'side',follow:false});
       v.controls.enableDamping=false;
+      v.controls.dispatchEvent({type:'start'});
       v.controls.update();
       v.camera.position.copy(v.controls.target).add(new v.THREE.Vector3(0,19.2,14.4));
-      v.controls.update();v.step(0,{});
+      v.controls.update();v.controls.dispatchEvent({type:'end'});v.step(0,{});
     }''')
     await capture_canvas(page, OUT / 'hangar-overhead.png')
     result = await page.evaluate('''() => {

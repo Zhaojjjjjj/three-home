@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {getScenario} from './scenarios.js';
 import {makeParts,batchStatic} from './parts.js';
 import {canvasTexture,disableFog} from './surfaces.js';
 
@@ -6,7 +7,7 @@ const front=.235, rear=-5.21, floor=.802, roof=2.15, axle=-4.13, radius=.213;
 const forward=new THREE.Vector3(0,0,1),up=new THREE.Vector3(0,1,0);
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
 
-function vanSkin(materials,side){
+function vanSkin(materials,side,skin,logo,onTextureReady){
   const map=canvasTexture(2048,512,(ctx,width,height)=>{
     const wash=ctx.createLinearGradient(0,0,0,height);
     wash.addColorStop(0,'#c4c6c3');wash.addColorStop(.42,'#d8d8d1');wash.addColorStop(1,'#979d9b');
@@ -18,17 +19,24 @@ function vanSkin(materials,side){
       for(let rivet=13;rivet<height;rivet+=23){ctx.fillStyle='#777f7d';ctx.fillRect(station+5,rivet,2,3);}
     }
     ctx.save();if(side>0){ctx.translate(width,0);ctx.scale(-1,1);}
-    ctx.fillStyle='#263d53';ctx.beginPath();ctx.moveTo(0,327);ctx.lineTo(589,327);ctx.lineTo(718,209);ctx.lineTo(width,209);ctx.lineTo(width,250);ctx.lineTo(751,250);ctx.lineTo(616,366);ctx.lineTo(0,366);ctx.fill();
+    ctx.fillStyle=skin.stripe;ctx.beginPath();ctx.moveTo(0,327);ctx.lineTo(589,327);ctx.lineTo(718,209);ctx.lineTo(width,209);ctx.lineTo(width,250);ctx.lineTo(751,250);ctx.lineTo(616,366);ctx.lineTo(0,366);ctx.fill();
     ctx.strokeStyle='#922f27';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(0,375);ctx.lineTo(620,375);ctx.lineTo(757,262);ctx.lineTo(width,262);ctx.stroke();ctx.restore();
     const offset=side>0?190:925;
-    ctx.fillStyle='#233747';ctx.font='bold italic 68px Georgia';ctx.fillText('Prime',offset,159);
-    ctx.fillStyle='#364854';ctx.font='bold 21px sans-serif';ctx.fillText('M O T O R   F R E I G H T',offset+195,155);
+    ctx.fillStyle='#233747';ctx.font='bold italic 68px Georgia';ctx.fillText(skin.brand,offset,159);
+    ctx.fillStyle='#364854';ctx.font='bold 21px sans-serif';ctx.fillText(skin.company,offset+195,155);
     ctx.font='18px monospace';ctx.fillText('DRY VAN   /   07',side>0?width-266:64,452);
   },true);
+  if(logo)logo.addEventListener('load',()=>{
+    const size=72, scale=size/Math.max(logo.naturalWidth,logo.naturalHeight);
+    map.image.getContext('2d').drawImage(logo,side>0?103:838,99,logo.naturalWidth*scale,logo.naturalHeight*scale);
+    map.needsUpdate=true;
+    onTextureReady();
+  },{once:true});
   return new THREE.MeshStandardMaterial({map,color:'#d3d3cc',metalness:.50,roughness:.44,roughnessMap:materials.brushed.roughnessMap});
 }
 
-function buildVan(materials,model){
+function buildVan(materials,model,skin,onTextureReady){
+  const logo=skin.logo ? new Image() : null;
   const parts=makeParts(materials),{box,cyl,rod,mesh,group:makeGroup,wheel}=parts;
   const van=model.group;van.name='detachable-dry-van';
   const wheels=model.wheels,stands=model.stands,doors=model.doors,rearLamps=model.rearLamps;
@@ -46,7 +54,7 @@ function buildVan(materials,model){
   for(const side of [-1,1]){
     box(van,[.025,height-.03,length-.015],liner,[side*.654,floor+height/2,middle],undefined,.003);
     for(const level of [floor+.21,floor+.74])box(van,[.014,.043,length-.07],'brushed',[side*.636,level,middle],undefined,.004);
-    const panel=mesh(van,new THREE.PlaneGeometry(length-.03,height-.048),vanSkin(materials,side),[side*.672,(floor+roof)/2,middle],[0,side*Math.PI/2,0]);panel.castShadow=false;
+    const panel=mesh(van,new THREE.PlaneGeometry(length-.03,height-.048),vanSkin(materials,side,skin,logo,onTextureReady),[side*.672,(floor+roof)/2,middle],[0,side*Math.PI/2,0]);panel.castShadow=false;
     for(const level of [floor+.02,roof-.026])box(van,[.041,.043,length],'chrome',[side*.676,level,middle],undefined,.007);
     for(const station of [front-.012,rear+.012])box(van,[.05,height,.055],'brushed',[side*.665,(floor+roof)/2,station],undefined,.01);
     for(let index=0;index<29;index++)box(van,[.009,.024,.127],index%2?'steel':'redEdge',[side*.699,floor+.019,front-.11-index*.185],undefined,.002);
@@ -89,10 +97,11 @@ function buildVan(materials,model){
   box(van,[1.35,.075,.074],'gunmetal',[0,floor-.052,rear+.001],undefined,.006);
   box(van,[1.31,.055,.074],'brushed',[0,.337,rear-.002],undefined,.007);
   box(van,[.171,.062,.01],'plate',[-.012,floor-.049,rear-.044],undefined,.003);
+  if(logo)logo.src=skin.logo;
   batchStatic(van);return {group:van,wheels,stands,doors,rearLamps};
 }
 
-export function createFreight(scene,materials,actor,hitch,isParked=()=>true){
+export function createFreight(scene,materials,actor,hitch,isParked=()=>true,skin=getScenario().skin,onTextureReady=()=>{}){
   const freight={
     group:new THREE.Group(),wheels:[],stands:[],doors:[],rearLamps:{},
     attached:false,introduced:false,open:false,doorAngle:0,lowering:false
@@ -105,7 +114,7 @@ export function createFreight(scene,materials,actor,hitch,isParked=()=>true){
   function invalidateBounds(){localBoundsDirty=true;}
   function ensureBuilt(){
     if(built)return;
-    buildVan(materials,freight);
+    buildVan(materials,freight,skin,onTextureReady);
     disableFog(freight.group);
     built=true;freight.group.visible=false;invalidateBounds();
   }
@@ -183,7 +192,7 @@ export function createFreight(scene,materials,actor,hitch,isParked=()=>true){
   function bounds(){
     if(!built){worldBounds.makeEmpty();return worldBounds;}
     if(localBoundsDirty)computeLocalBounds();
-    freight.group.updateMatrixWorld(true);worldBounds.copy(localBounds).applyMatrix4(freight.group.matrixWorld);return worldBounds;
+    freight.group.updateWorldMatrix(true,false);worldBounds.copy(localBounds).applyMatrix4(freight.group.matrixWorld);return worldBounds;
   }
   function reset(){
     freight.group.visible=false;freight.introduced=false;freight.attached=false;freight.lowering=false;freight.open=false;freight.doorAngle=0;

@@ -1,20 +1,28 @@
+import {getScenario, docking} from './scenarios.js';
+
+const defaultRoute = getScenario();
 export const jobRoute = Object.freeze({
-  pickup: Object.freeze({ x: 0, y: 0, z: -4 }),
-  delivery: Object.freeze({ x: 0, y: 0, z: 20 }),
-  yaw: 0
+  pickup: defaultRoute.pickup, delivery: defaultRoute.delivery, yaw: defaultRoute.delivery.yaw
 });
+export const deliveryLimits = defaultRoute.limits;
+
 const onRoad = snapshot => snapshot.transform === 1 && snapshot.transformTarget === 1;
 const stopped = snapshot => Math.abs(snapshot.velocity) <= .015;
-const atDelivery = snapshot => snapshot.introduced && onRoad(snapshot) && stopped(snapshot) && !snapshot.doorsBusy &&
-  Math.hypot(snapshot.pinX - jobRoute.delivery.x, snapshot.pinZ - jobRoute.delivery.z) <= 1.2 &&
-  Math.abs(Math.atan2(Math.sin(snapshot.pinYaw - jobRoute.yaw), Math.cos(snapshot.pinYaw - jobRoute.yaw))) <= Math.PI / 12;
 
-export function createExperience() {
+export function createExperience(route = getScenario()) {
+  function atDelivery(s) {
+    if (!s.introduced || !onRoad(s) || !stopped(s) || s.doorsBusy) return false;
+    const geometry = docking(route, s);
+    return geometry.inside && geometry.offsetMeters <= route.limits.meters && geometry.headingDegrees <= route.limits.degrees;
+  }
   let mode = 'free', phase = '', observation = 0, originX = 0, originZ = 0, lastX = 0, lastZ = 0;
 
   let acquired = false, parked = 0, unloading = false, waiting = false, coupling = null;
 
+  let deliveryRecord = null;
+
   function reset() {
+    deliveryRecord = null;
     mode = 'free'; phase = ''; acquired = false; parked = 0; unloading = false; waiting = false; coupling = null;
   }
   function startTour(snapshot) {
@@ -36,7 +44,8 @@ export function createExperience() {
   function updateJob(dt, snapshot) {
     waiting = false;
     if (!snapshot.eligible) { parked = 0; unloading = false; coupling = null; return; }
-    if (phase === 'complete') return;
+    if (phase === 'complete' || phase === 'obstructed') return;
+    if (snapshot.obstacle) { phase = 'obstructed'; waiting = false; return; }
     if (coupling) {
       if (coupling.attach) {
         acquired = coupling.qualified && snapshot.attached && !snapshot.lowering;
@@ -48,7 +57,11 @@ export function createExperience() {
     if (!snapshot.attached || snapshot.lowering) {
       parked = 0;
       if (!unloading || !atDelivery(snapshot)) { unloading = false; phase = 'recover'; }
-      else phase = snapshot.lowering ? 'lowering' : 'complete';
+      else if (snapshot.lowering) phase = 'lowering';
+      else {
+        phase = 'complete';
+        deliveryRecord = Object.freeze(docking(route, snapshot));
+      }
       return;
     }
     unloading = false;
@@ -77,6 +90,7 @@ export function createExperience() {
   return {
     startTour, skipTour: reset, startJob, recordCoupling, reset, update,
     inspect: () => ({mode, phase}),
+    get deliveryRecord() { return deliveryRecord; },
     get needsTick() { return waiting; }
   };
 }
