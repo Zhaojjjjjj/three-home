@@ -19,6 +19,7 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+from playwright.async_api import TimeoutError as PlaywrightTimeoutError
 
 from qa_output import TestOutput
 
@@ -189,9 +190,14 @@ INSTALL_OBSERVER = r"""() => {
 
 
 def launch_options():
-    chrome = os.environ.get('CHROME', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+    ci = os.environ.get('CI', '').lower() == 'true'
+    chrome = os.environ.get('CHROME')
+    if chrome is None and not ci:
+        chrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
     result = {'headless': os.environ.get('MOTION_HEADLESS', '1').lower() not in ('0', 'false'),
               'args': ['--no-sandbox']}
+    if ci:
+        result['args'].extend(['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     if chrome:
         result['executable_path'] = chrome
     return result
@@ -205,7 +211,7 @@ def capture_url(url=URL):
 
 
 async def ready(page, url=URL):
-    page.set_default_timeout(6000)
+    page.set_default_timeout(30_000 if os.environ.get('CI', '').lower() == 'true' else 6000)
     await page.goto(url, wait_until='domcontentloaded', timeout=READY_TIMEOUT)
     await page.wait_for_function('window.viewer && window.viewer.ready', timeout=READY_TIMEOUT)
     return await page.evaluate(API_PROBE)
@@ -572,13 +578,38 @@ async def ui_snapshot(page):
     return await page.evaluate(UI_SNAPSHOT)
 
 
-async def press(page, key, milliseconds=450):
+async def press(page, key, milliseconds=450, until=None, arg=None):
     await page.keyboard.down(key)
     try:
-        await page.wait_for_timeout(milliseconds)
+        if until is None:
+            await page.wait_for_timeout(milliseconds)
+        else:
+            options = {'timeout': milliseconds}
+            if arg is not None:
+                options['arg'] = arg
+            try:
+                await page.wait_for_function(until, **options)
+            except PlaywrightTimeoutError:
+                pass
     finally:
         await page.keyboard.up(key)
     await page.wait_for_timeout(120)
+
+
+async def wait_for_camera_settled(page):
+    await page.wait_for_function('''sample => {
+      const v=window.viewer,pose=[...v.camera.position.toArray(),...v.controls.target.toArray()];
+      const stable=sample.previous && pose.every((value,index)=>Math.abs(value-sample.previous[index])<1e-4);
+      sample.stableFrames=stable?sample.stableFrames+1:0;sample.previous=pose;
+      return sample.stableFrames>=4;
+    }''', arg={'previous': None, 'stableFrames': 0}, timeout=30_000)
+
+
+MOVEMENT_REACHED = '''before => {
+  const v=window.viewer;
+  return before.turn ? Math.abs(v.root.rotation.y-before.heading)>.08
+    : v.root.position.distanceTo(new v.THREE.Vector3(...before.root))>.04;
+}'''
 
 
 def framed(s):
@@ -632,7 +663,8 @@ async def ui_contract(browser, report):
             if not mobile:
                 for key in ('w', 's', 'a', 'd'):
                     before = await ui_snapshot(page)
-                    await press(page, key)
+                    await press(page, key, milliseconds=30_000, until=MOVEMENT_REACHED,
+                                arg={'root': before['root'], 'heading': before['heading'], 'turn': key in ('a', 'd')})
                     after = await ui_snapshot(page)
                     changed = math.dist(before['root'], after['root']) > .04 if key in ('w', 's') else abs(after['heading'] - before['heading']) > .08
                     report.check('desktop physical keyboard ' + key.upper(), changed, {'before': before['root'] + [before['heading']], 'after': after['root'] + [after['heading']]})
@@ -650,7 +682,7 @@ async def ui_contract(browser, report):
                     report.check('mobile actual touch movement ' + direction, changed, {'before': before['root'] + [before['heading']], 'after': after['root'] + [after['heading']]})
             await page.locator('[data-action="idle"]').click()
             await page.get_by_role('button', name='重置视角', exact=True).click()
-            await page.wait_for_timeout(650)
+            await wait_for_camera_settled(page)
             baseline = await ui_snapshot(page)
             box = await page.locator('canvas').bounding_box()
             x, y = box['x'] + box['width'] * .5, box['y'] + box['height'] * .5
@@ -684,26 +716,27 @@ async def ui_contract(browser, report):
             zoomed = await ui_snapshot(page)
             report.check(label + ' real ' + ('CDP two-finger pinch' if mobile else 'mouse wheel zoom'), abs(before_zoom - math.dist(zoomed['camera'], zoomed['target'])) > .1)
             await page.get_by_role('button', name='重置视角', exact=True).click()
-            await page.wait_for_timeout(750)
+            await wait_for_camera_settled(page)
             restored = await ui_snapshot(page)
             report.check(label + ' camera reset restores overall offset', math.dist([a - b for a, b in zip(baseline['camera'], baseline['target'])], [a - b for a, b in zip(restored['camera'], restored['target'])]) < .12)
             for view, name in (('front', '正面'), ('side', '侧面'), ('back', '背部'), ('head', '头部'), ('overall', '整体')):
                 before_view = await ui_snapshot(page)
                 button = page.get_by_role('button', name=name, exact=True)
                 await (button.tap() if mobile else button.click())
-                await page.wait_for_timeout(500)
+                await wait_for_camera_settled(page)
                 after_view = await ui_snapshot(page)
                 report.check(label + ' camera preset ' + view, await page.locator(f'[data-view="{view}"]').get_attribute('aria-pressed') == 'true' and math.dist(before_view['camera'], after_view['camera']) > .05)
             for follow in (False, True):
                 s = await ui_snapshot(page)
                 if s['follow'] != follow:
                     await page.locator('#followBtn').click()
-                await page.wait_for_timeout(350)
+                await wait_for_camera_settled(page)
                 before = await ui_snapshot(page)
                 if mobile:
                     await touch_hold(cdp, await page.locator('[data-move="forward"]').bounding_box())
                 else:
-                    await press(page, 'w')
+                    await press(page, 'w', milliseconds=30_000, until=MOVEMENT_REACHED,
+                                arg={'root': before['root'], 'heading': before['heading'], 'turn': False})
                 await page.wait_for_timeout(200)
                 after = await ui_snapshot(page)
                 drift = math.dist(before['target'], after['target'])
@@ -728,7 +761,8 @@ async def ui_contract(browser, report):
             await page.screenshot(path=str(OUT / f'ui-{label}.png'))
             report.metrics['ui'][label] = {'initial': initial, 'truck': truck, 'final': final}
         except Exception as exc:
-            report.check(label + ' UI section completed', False, f'{type(exc).__name__}: {exc}')
+            report.check(label + ' UI section completed', False,
+                         {'error': f'{type(exc).__name__}: {exc}', 'snapshot': await ui_snapshot(page)})
         finally:
             await context.close()
 

@@ -86,12 +86,13 @@ async def run():
               const refs={group:f.group,wheels:f.wheels,stands:f.stands,doors:f.doors,rearLamps:f.rearLamps};
               const objects=[];f.group.traverse(o=>objects.push({o,geometry:o.geometry,material:o.material}));
               const argument=new T.Vector3(0,0,-4),placed=f.placeParked(argument,0);argument.z=99;
-              const status=f.couplingStatus(),box=f.bounds();
+              const status=f.couplingStatus(),box=f.bounds(),modelBounds={
+                halfWidth:(box.max.x-box.min.x)/2,rear:box.min.z-f.group.position.z,front:box.max.z-f.group.position.z};
               const placement={placed,introduced:f.introduced,visible:f.group.visible,attached:f.attached,
                 lowering:f.lowering,open:f.open,doorAngle:f.doorAngle,active:f.active,
                 feetDown:f.stands.every(s=>s.position.y===0),pin:f.group.position.toArray(),
                 yaw:f.group.rotation.y,aligned:status.aligned,distance:status.distance,
-                bounds:!box.isEmpty()&&box.min.z<-9&&box.max.z>-4};
+                bounds:!box.isEmpty()&&box.min.z<-9&&box.max.z>-4,modelBounds};
               const before=JSON.stringify([f.group.position.toArray(),f.group.rotation.y,f.introduced,f.attached,f.lowering]);
               let rejected=false;try{f.placeParked({x:0,y:0,z:NaN},0);}catch(e){rejected=e instanceof TypeError;}
               const invalidSafe=rejected&&before===JSON.stringify([f.group.position.toArray(),f.group.rotation.y,f.introduced,f.attached,f.lowering]);
@@ -122,6 +123,9 @@ async def run():
             assert not any(placement[k] for k in ('attached', 'lowering', 'open', 'active')), parked
             assert placement['doorAngle'] == 0 and placement['feetDown'] and placement['pin'] == [0, 0, -4], parked
             assert placement['yaw'] == 0 and not placement['aligned'] and placement['distance'] > .16 and placement['bounds'], parked
+            specs = await page.evaluate("async () => { const {cargoGeometryBounds,cargoEnvelopeClearance,cargoEnvelope}=await import('./src/vehicle-specs.js'); return {cargoGeometryBounds,cargoEnvelopeClearance,cargoEnvelope}; }")
+            assert all(abs(placement['modelBounds'][key] - specs['cargoGeometryBounds'][key]) < .0001 for key in ('halfWidth','rear','front')), (placement, specs)
+            assert specs['cargoEnvelope'] == {'halfWidth':.705,'rear':-5.305,'front':.251}, specs
             assert all(parked[k] for k in ('invalidSafe', 'reused', 'coupled', 'attachedRefused', 'detached', 'loweringRefused', 'grounded', 'replaced')), parked
             print('PASS: parked kingpin placement, fail-before-mutation guards and ten-cycle identity reuse', flush=True)
         finally:

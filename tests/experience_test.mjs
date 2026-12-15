@@ -273,8 +273,17 @@ test('交付记录只在合格摘厢落地后生成，冻结终点数据并随�
   assert.equal(e.deliveryRecord, null);
 });
 
+import {cargoGeometryBounds, cargoEnvelopeClearance, cargoEnvelope} from '../src/vehicle-specs.js';
 import {getScenario, docking, touchedPost, trailer} from '../src/scenarios.js';
 import {createAttempts} from '../src/attempts.js';
+
+test('货厢验收包络来自模型外包络与显式余量，保持现有尺寸', () => {
+  assert.deepEqual(cargoGeometryBounds, {halfWidth:.7035, rear:-5.304, front:.2505});
+  assert.deepEqual(cargoEnvelopeClearance, {side:.0015, rear:.001, front:.0005});
+  assert.deepEqual(cargoEnvelope, {halfWidth:.705, rear:-5.305, front:.251});
+  assert.deepEqual(trailer, cargoEnvelope);
+});
+
 
 test('车位在自身坐标系内检查四角，平行越线不能卸厢，轻微斜停允许交付', () => {
   for (const id of ['straight','turn']) {

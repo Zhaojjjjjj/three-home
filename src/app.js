@@ -365,7 +365,11 @@ function viewPickup(){
 const resize=new ResizeObserver(()=>{
   const width=stage.clientWidth,height=stage.clientHeight;if(!width||!height)return;
   renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();
-  if(autoFrame)viewPreset(state.view,true);else wake();
+  if(autoFrame){
+    const target=state.follow?null:controls.target.clone();
+    viewPreset(state.view,true);
+    if(target){camera.position.add(target.clone().sub(controls.target));controls.target.copy(target);controls.update();}
+  }else wake();
 });resize.observe(stage);
 controls.addEventListener('start',()=>{userView=null;cameraTween=null;autoFrame=false;interacting=true;orbitStart=canObserve()?orbitPose():null;wake();});
 controls.addEventListener('end',()=>{if(orbitStart&&canObserve()&&cameraChanged(orbitStart,orbitPose()))observation++;orbitStart=null;interacting=false;wake();});
@@ -441,8 +445,9 @@ function syncRoadStatus(coupling){
   if(doorsButton.hidden===freight.attached)doorsButton.hidden=!freight.attached;
   if(doorsButton.disabled!==(moving||freight.lowering))doorsButton.disabled=moving||freight.lowering;
   setText(doorsButton,freight.open?'关厢门':'开厢门');setPressed(doorsButton,freight.open);
-  if(paused && reason)setText(yardNote,reason);
+  if(experience.inspect().mode==='job' && paused && reason)setText(yardNote,reason);
   else if(couplingHint)setText(yardNote,couplingHint);
+  else if(paused && reason)setText(yardNote,reason);
   else if(yardNote.textContent==='继续作业后可摘挂')setText(yardNote,'');
   else if(coupling.aligned && yardNote.textContent.startsWith('倒车'))setText(yardNote,'');
 }

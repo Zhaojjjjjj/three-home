@@ -81,7 +81,8 @@ async def _run():
             await page.locator('#transformBtn').click(); await page.evaluate(tick, [225, {}])
             assert await page.evaluate('viewer.state.mode') == 'robot'
             assert (await page.evaluate(info))['pos'] == parked['pos']
-            await page.evaluate('viewer.reset({transform:1})');await button.click();await page.evaluate(tick,[45,{}])
+            await page.evaluate('viewer.reset({transform:1})')
+            await button.click();await page.evaluate(tick,[45,{}])
             await page.get_by_role('button',name='摘下货厢',exact=True).click();await page.evaluate(tick,[45,{}]);await page.evaluate(tick,[28,{'forward':True}]);await page.evaluate(tick,[20,{'brake':True}])
             await page.evaluate('''()=>{const pin=new viewer.THREE.Vector3();for(let i=0;i<160;i++){
               viewer.step(1/60,{back:true});viewer.rig.mechanisms.hitch.getWorldPosition(pin);

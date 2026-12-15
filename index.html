@@ -61,11 +61,13 @@
         <dl><div><dt>停靠偏差</dt><dd id="offsetReading"></dd></div><div><dt>朝向偏差</dt><dd id="headingReading"></dd></div></dl>
         <a id="recordDownload" download="场内牵引交付记录.csv">下载记录（CSV）</a>
       </div>
+      <div class="inspection-slot">
       <details id="inspection">
         <summary>机构分解观察</summary>
         <div class="inspection-tools"><div role="group" aria-label="关键姿态"><button type="button" data-pose>头部收纳</button> <button type="button" data-pose>车桥承重</button> <button type="button" data-pose>车顶锁止</button></div>
           <label for="foldPosition">变形进度 <output for="foldPosition">22%</output></label><input id="foldPosition" type="range" min="0" max="100" value="22"><p></p></div>
       </details>
+      </div>
       <div class="route-links">
         <a class="yard-demo-link" href="?demo=yard">直线交付演示 →</a>
         <a class="turn-demo-link" href="?demo=yard&amp;route=turn">90° 转弯交付 →</a>

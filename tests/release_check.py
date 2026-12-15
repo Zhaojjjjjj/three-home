@@ -20,6 +20,11 @@ from yard_demo_test import run as delivery
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ('index.html', 'styles.css', 'favicon.svg', '.nojekyll')
 FOLDERS = ('assets', 'vendor', 'src')
+CONTROL_CLICK_TIMEOUT_MS = 30_000
+
+
+async def click_release_control(page, selector):
+    await page.locator(selector).click(timeout=CONTROL_CLICK_TIMEOUT_MS)
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -44,11 +49,11 @@ async def check(url, passed):
     async with async_playwright() as pw:
         browser = await pw.chromium.launch(**launch_options())
         try:
-            page = await browser.new_page()
+            page = await browser.new_page(viewport={'width': 1440, 'height': 900}, device_scale_factor=1)
             await ready(page, url)
             assert await page.evaluate('viewer.renderStats.renders > 0')
             for endpoint in (1, 0):
-                await page.locator('#transformBtn').click()
+                await click_release_control(page, '#transformBtn')
                 await page.wait_for_function('t => viewer.state.transform === t', arg=endpoint, timeout=60000)
             passed.append('首页首帧和双向变形')
             await page.close()

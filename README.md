@@ -145,6 +145,7 @@ Three.js、控制器、程序纹理及所需环境数据均随仓库提供。拿
 - **低帧率推进**。每个前台显示帧最多补算 200 ms，运动与作业判定按不超过约 33 ms 的步长推进，每个显示帧绘制一次。回到标签页时重新计时。
 - **阴影复用**：跟踪投影物体变化，避免仅调整相机时重复计算静态阴影。
 - **细节分级**：依据屏幕投影尺寸切换几何绘制范围，保留同一模型层级。
+- **车辆尺寸规格**：规则集中在 `src/vehicle-specs.js`：货厢构造参考尺寸、关闭状态下实测外包络，以及用于碰撞和停靠验收的命名余量分别定义。路线包络从实测外形加余量派生；余量不是额外的可见几何。调整车型或外形时，应同步更新实测包络并通过 `freight_regression.py` 校验，避免模型与交付验收尺寸悄然漂移。
 - **货厢懒构建**：首次使用才创建独立货厢，后续操作复用资源。
 
 ### 调试接口
@@ -184,6 +185,7 @@ three-home/
 │   ├── motion.js           步态、手势、动作切换与连续变形
 │   ├── road.js             车辆运动、转向、灯光与雨刷
 │   ├── freight.js          货厢、牵引销、支腿与门机构
+│   ├── vehicle-specs.js   车型尺寸、货厢外包络与碰撞余量
 │   ├── studio.js           环境光照与接触阴影
 │   ├── hangar.js           世界地面、机库结构与环境雾
 │   ├── workshop.js         维修工位、程序表面与观察切除
@@ -235,11 +237,29 @@ python -B tests/release_check.py --report /tmp/three-home-release.json
 
 不指定 `--report` 时结果输出到终端。JSON 包含提交号、工作树是否有未提交改动、实际部署文件摘要、通过项与失败原因。失败时命令返回非零。此检查可在发布前独立运行。
 
+### 自动质量门禁
+
+`.github/workflows/quality-gate.yml` 在 PR、推送到 `main` 和手动触发时运行 Python 单测、Node 22 状态测试及完整静态发布验收。发布检查使用带 MP4 解码支持的 Google Chrome Stable；配套 Playwright Chromium 适用于机构/几何检查，但不能替代影片实际播放验收。门禁不包含视觉认可或设备性能基准，也不修改 Pages 部署与分支保护。
+
+`CI=true` 为共用启动器启用 SwiftShader 软件 WebGL 和 30 秒操作等待，未指定 `CHROME` 时使用配套 Chromium。本机默认浏览器和 6 秒操作等待保持不变。软件渲染下完整 UI 检查可显式使用 `MOTION_TRANSFORM_TIMEOUT=30`；它只延长有界完成等待，不改变动作、几何或取景断言，也不是帧率承诺。
+
 ### 手机真机性能基线
 
 在目标手机浏览器用同一版本的站点打开 `/?benchmark=1`。本机开发时可在仓库目录运行 `python3 -m http.server 8000`，手机连接同一局域网后打开 `http://电脑局域网地址:8000/?benchmark=1`。在设备型号栏填写实际型号，点击「开始性能采样」，保持页面在前台，等待三轮完成后下载 JSON。测试会重置当前展示；建议单独打开一个标签页。已有可追踪的版本号时可追加 `&revision=版本号`，完整 URL 随报告保留。
 
 每轮使用生产动画循环依次执行变形、步行转向、挂厢驾驶，记录场景持续时间、帧间隔样本数及 P95（毫秒）。`readyMs` 从本次页面导航起点计到首页首个可操作帧。报告同时保存浏览器、视口、屏幕和渲染像素比。复测时使用相同设备、浏览器、朝向及缓存条件，并记录冷启动或热启动；切后台、失焦或手动干预会中止本轮。桌面自动化验证入口为 `tests/device_benchmark_check.py`，目标机基线以该手机导出的 JSON 为准。
+
+### 模拟触屏基准（不是真机结果）
+
+本轮使用 Playwright Chromium 131、SwiftShader、390×844 触屏视口、设备像素比 3（渲染上限 1.6），串行运行 CPU 1×/4×各两轮。步行与驾驶使用 15 秒窗口，保留至少 20 个帧间隔的要求；变形采到完成为止。命令为 `CI=true CHROME='' python -B tests/mobile_frame_benchmark.py --cpu 1 --rounds 2 --seconds 15`，4×组替换为 `--cpu 4`。
+
+| 场景 | CPU 1×：两轮 P95 帧间隔（ms） | CPU 4×：两轮 P95 帧间隔（ms） |
+| --- | --- | --- |
+| 变形 | 1199.9 / 550.0 | 1333.3 / 500.0 |
+| 步行转向 | 350.0 / 483.2 | 699.9 / 449.9 |
+| 空车驾驶 | 333.3 / 566.6 | 1016.6 / 516.6 |
+
+每场景获得 20–49 个间隔，根节点矩阵更新为 1 次/帧；动画回调 P95 为 2.9–4.8ms（1×）、15.3–20.0ms（4×）。高帧间隔反映这台桌面软件光栅化环境，不应解释为手机 GPU 或温控表现，也不是流畅度验收。首次 4.5 秒窗口因步行仅有 11 个间隔而失败，故延长窗口，未降低样本门槛。设备采样入口的中断、三轮挂厢采样和带「桌面 Chrome 流程验证」标签的 JSON 导出已通过；目标手机基线仍待补。
 
 ### 建议的快速验证
 
@@ -263,7 +283,7 @@ python -B tests/hangar_workshop_test.py
 | --- | --- |
 | [`motion_contract.py`](tests/motion_contract.py) | `--sections` 可选 `api,rig,gait,gestures,transitions,ui`；默认不含仅启动用的 `api`。 |
 | [`mobile_controls_test.py`](tests/mobile_controls_test.py) | 竖屏与横屏下的变形取景、单指滑动换向、多指输入与取消。 |
-| [`mobile_frame_benchmark.py`](tests/mobile_frame_benchmark.py) | 在触屏视口下测量变形、步行转弯和驾驶的帧间隔及动画回调耗时。可用 `--cpu 4 --rounds 3` 重复测量。 |
+| [`mobile_frame_benchmark.py`](tests/mobile_frame_benchmark.py) | 在触屏视口下测量变形、步行转弯和驾驶的帧间隔及动画回调耗时。可用 `--cpu 4 --rounds 3` 重复测量；慢速软件渲染可用 `--seconds 15` 增加样本，最少 20 个间隔的门槛不变。 |
 | [`ui_motion_test.py`](tests/ui_motion_test.py) | 动作按钮持续前进、手动接管、输入释放、程序化原地预览与世界地面。 |
 | [`hangar_workshop_test.py`](tests/hangar_workshop_test.py) | 维修层原始净空、UV／纹理、绘制预算、遮挡复位、取景及长程资源稳定。 |
 | [`road_test.py`](tests/road_test.py) | 车辆设备、前轮转向与驾驶／制动行为。 |
@@ -282,7 +302,7 @@ python -B tests/hangar_workshop_test.py
 CHROME="/path/to/chrome" python -B tests/detail_test.py
 ```
 
-`tests/browser_check.py` 是 `motion_contract.py` 的兼容入口。完整环境与渲染验收仍有未闭环项，不能把快速验证或单个专项通过解释为整套测试全绿，见[验证边界](#验证边界)。
+`tests/browser_check.py` 是 `motion_contract.py` 的兼容入口。当前动作、环境与维修层的本地专项验证范围见[验证边界](#验证边界)；单个专项通过不代表所有脚本、设备和真人视觉认可都已完成。
 
 ### 保留媒体与录制
 
@@ -308,8 +328,10 @@ KEEP_TEST_MEDIA=1 MOTION_OUT=./qa-output \
 | 变量 | 用途 |
 | --- | --- |
 | `VIEWER_URL` | 已运行的页面地址，默认 `http://127.0.0.1:8000/`。 |
-| `CHROME` | 浏览器可执行文件路径；共用启动器置空时使用 Playwright Chromium，未设置时默认查找 macOS Chrome。`detail_test.py` 需显式路径。 |
+| `CHROME` | 浏览器可执行文件路径；共用启动器置空时使用 Playwright Chromium。未设置时本机默认 macOS Chrome，`CI=true` 默认配套 Chromium。发布验收应显式选择支持 MP4 的 Chrome；`detail_test.py` 需显式路径。 |
 | `MOTION_HEADLESS` | 共用启动器默认 `1`，保持无头；`hangar_workshop_test.py` 固定无头。 |
+| `CI` | `true` 时共用启动器启用 SwiftShader、30 秒操作等待；不代表真实手机 GPU。 |
+| `MOTION_TRANSFORM_TIMEOUT` | UI 契约双向变形的完成等待秒数，默认 `14`；慢速软件渲染可显式设为 `30`。 |
 | `KEEP_TEST_MEDIA` | `1` 时保留本次测试输出，默认清理。 |
 | `MOTION_OUT`／`WORKSHOP_OUT`／`ENV_VISUAL_OUT`／`DETAIL_OUT` | 对应测试或录制的输出父目录；每次仍创建独立运行子目录。 |
 | `FFMPEG`／`FFPROBE` | 视频编码及探测工具路径；录制时建议显式指定，避免依赖本机默认路径。 |
@@ -360,7 +382,9 @@ KEEP_TEST_MEDIA=1 MOTION_OUT=./qa-output \
 
 ### 验证边界
 
-环境专项通过了屋顶内外视角、固定镜头背景、近柱遮挡和长距离往返检查。SwiftShader 的历史记录包含雨刷回位超时，手机性能仍需在目标真机上验证。
+本轮本地验证覆盖完整动作契约的 rig/gait/gestures/transitions，以及桌面/模拟触屏 UI；慢速软件渲染 UI 使用 `MOTION_TRANSFORM_TIMEOUT=30`。环境契约已通过视差、转向/倒车、关闭跟随、168.9m 往返、地面连续性、柱/屋顶遮挡、主体雾隔离及触屏低视角。道路与维修层专项通过，历史雨刷回位超时在本轮未复现。
+
+修复了自由模式暂停时具体挂接指导被通用文案覆盖、检查入口显隐导致画布高度跳变，以及关闭跟随后 resize 意外重居中的问题。新增布局与跟随回归保留原门槛。上述是本机自动验证，不是全设备或真人视觉认证；SwiftShader 模拟基准与真机性能分开记录，目标手机测试仍待补。
 
 提交反馈时，建议附上浏览器与系统版本、视口尺寸、操作步骤、控制台信息及截图；区分画布内容、控件布局、机械行为与性能问题，便于复现。
 

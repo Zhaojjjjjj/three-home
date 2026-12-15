@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import {getScenario} from './scenarios.js';
 import {makeParts,batchStatic} from './parts.js';
 import {canvasTexture,disableFog} from './surfaces.js';
-
-const front=.235, rear=-5.21, floor=.802, roof=2.15, axle=-4.13, radius=.213;
+import {cargoConstruction} from './vehicle-specs.js';
+const {front,rear,floor,roof,axle,wheelRadius:radius}=cargoConstruction;
 const forward=new THREE.Vector3(0,0,1),up=new THREE.Vector3(0,1,0);
 const wrap=angle=>Math.atan2(Math.sin(angle),Math.cos(angle));
 

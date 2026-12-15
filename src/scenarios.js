@@ -1,6 +1,7 @@
 // Coordinates are metres, with local +Z pointing out of the front of the trailer.
-export const tractor = { model: '6×4 牵引车', wheelbase: 2.45 };
-export const trailer = { halfWidth: .705, rear: -5.305, front: .251 };
+import {tractorSpec, cargoEnvelope} from './vehicle-specs.js';
+export const tractor = tractorSpec;
+export const trailer = cargoEnvelope;
 const bay = { halfWidth: 1.08, rear: -5.4, front: .4 };
 const base = {
   id: 'straight', version: 2, name: '直线交付', recordName: '场内牵引交付',

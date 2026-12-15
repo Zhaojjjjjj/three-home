@@ -50,6 +50,9 @@ body{grid-template-rows:76px minmax(min-content,1fr) auto}main{grid-template-row
 #experience details:not([open]) > :not(summary){display:none}
 #inspection summary,#pilotReview summary,.route-links a{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;color:var(--text);font-size:12px;text-underline-offset:4px}
 #inspection summary::before,#pilotReview summary::before{content:'＋';margin-right:6px}#inspection[open] summary::before,#pilotReview[open] summary::before{content:'−'}
+/* Reserve the closed inspector row so driving cannot resize and reframe the canvas. */
+.inspection-slot{min-height:44px}
+.yard-demo .inspection-slot,#experience:not([data-mode="free"]) .inspection-slot{display:none}
 .inspection-tools{display:grid;gap:7px;padding:0 0 12px;max-width:32rem}
 .inspection-tools label{font-size:12px}.inspection-tools input{width:100%}.inspection-tools output{font-variant-numeric:tabular-nums}
 .route-links{display:flex;flex-wrap:wrap;gap:0 18px}

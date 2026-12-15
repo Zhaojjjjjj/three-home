@@ -81,6 +81,20 @@ def changed_fraction_in_rect(before_path, after_path, rect, threshold=20):
     return sum(value > threshold for value in difference.getdata()) / (difference.width * difference.height)
 
 
+async def check_canvas_layout(page):
+    await page.evaluate("viewer.pause();viewer.reset({action:'idle',view:'side'});viewer.step(0)")
+    await page.wait_for_function('!document.querySelector("#inspection").hidden')
+    size = await page.locator('canvas').bounding_box()
+    await page.evaluate("viewer.step(.2,{forward:true})")
+    await page.wait_for_function('document.querySelector("#inspection").hidden')
+    moving = await page.locator('canvas').bounding_box()
+    await page.evaluate("for(let i=0;i<90;i++)viewer.step(1/60,{})")
+    await page.wait_for_function('!document.querySelector("#inspection").hidden')
+    stopped = await page.locator('canvas').bounding_box()
+    assert size == moving == stopped, f'inspection availability must not resize the canvas: {size} -> {moving} -> {stopped}'
+    print('PASS inspection availability preserves the canvas layout', flush=True)
+
+
 async def check_environment_parallax(page):
     await page.evaluate("viewer.pause();viewer.reset({action:'idle',view:'side'});viewer.step(0)")
     initial = await page.evaluate('''() => ({
@@ -557,15 +571,26 @@ async def _run():
                 report.observe(page, 'environment-visual')
                 await ready(page, capture_url(URL))
                 failures = []
-                for check in (check_environment_parallax, check_turn_and_reverse,
+                for check in (check_canvas_layout, check_environment_parallax, check_turn_and_reverse,
                               check_follow_off, check_long_range_coverage,
                               check_floor_scale, check_cell_boundary,
                               check_pillar_clearance, check_subject_fog,
-                              check_roof_clearance, check_mobile_low_view):
+                              check_roof_clearance):
                     try:
                         await check(page)
                     except Exception as error:
                         failures.append(f'{check.__name__}: {type(error).__name__}: {error}')
+                mobile = await browser.new_context(viewport={'width': 390, 'height': 844},
+                                                   device_scale_factor=1, has_touch=True, is_mobile=True)
+                try:
+                    mobile_page = await mobile.new_page()
+                    report.observe(mobile_page, 'environment-mobile')
+                    await ready(mobile_page, capture_url(URL))
+                    await check_mobile_low_view(mobile_page)
+                except Exception as error:
+                    failures.append(f'check_mobile_low_view: {type(error).__name__}: {error}')
+                finally:
+                    await mobile.close()
                 if report.errors:
                     failures.append(f'browser errors: {report.errors}')
                 if report.resources:
