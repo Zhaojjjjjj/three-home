@@ -30,7 +30,7 @@ const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=.7;controls.maxDistance=24;
 controls.maxPolarAngle=Math.PI*.495;controls.enablePan=true;
 controls.touches.ONE=THREE.TOUCH.ROTATE;controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
-const {key,contact,hangar,workshop,environmentReady}=createStudio(scene,renderer);
+const {key,contact,hangar,workshop,environmentReady}=createStudio(scene,renderer,()=>wake());
 const M=createSurfaces(),rig=createOptimus(M);
 const root=new THREE.Group();root.name='actor';root.add(rig.group);scene.add(root);
 const state={action:'idle',mode:'robot',transform:0,transformTarget:0,speed:1,follow:true,view:'overall',elapsed:0,reducedMotion:matchMedia('(prefers-reduced-motion: reduce)').matches};
@@ -655,6 +655,8 @@ function frame(now){
   else if(!document.hidden && paused)settling=draw(0,false,dt);
   if(!ready){
     ready=true;document.querySelector('#loading').hidden=true;window.viewer.ready=true;
+    document.body.classList.remove('booting');
+    document.querySelectorAll('.console-deck,.sidebar,#experience,.road-panel').forEach(region=>{region.inert=false;});
     if(benchmarkMode){
       const readyMs=performance.now();
       import('./device-benchmark.js').then(({installBenchmark})=>

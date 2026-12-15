@@ -3,7 +3,7 @@ import {canvasTexture} from './surfaces.js';
 import {createHangar} from './hangar.js';
 import {createWorkshop} from './workshop.js';
 
-async function loadEnvironment(scene,renderer) {
+async function loadEnvironment(scene,renderer,onFrame=()=>{}) {
   const response=await fetch(new URL('../assets/warehouse-radiance.bin',import.meta.url));
   if(!response.ok)throw new Error('无法读取机库光照');
   const bytes=await response.arrayBuffer();
@@ -17,11 +17,22 @@ async function loadEnvironment(scene,renderer) {
     generator.dispose();
     radiance.dispose();
   }
-  scene.environmentRotation.y=-.43;scene.environmentIntensity=.95;
+  scene.environmentRotation.y=-.43;
+  // Fade the environment light in instead of popping to full intensity.
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){scene.environmentIntensity=.95;return;}
+  scene.environmentIntensity=0;
+  const started=performance.now();
+  const ramp=now=>{
+    const k=Math.min((now-started)/900,1);
+    scene.environmentIntensity=.95*(1-Math.pow(1-k,3));
+    onFrame();
+    if(k<1)requestAnimationFrame(ramp);
+  };
+  requestAnimationFrame(ramp);
 }
 
-export function createStudio(scene,renderer) {
-  const environmentReady=loadEnvironment(scene,renderer).catch(error=>{
+export function createStudio(scene,renderer,onEnvironmentFrame) {
+  const environmentReady=loadEnvironment(scene,renderer,onEnvironmentFrame).catch(error=>{
     console.warn('机库环境光加载失败，已启用备用照明',error);
     scene.add(new THREE.HemisphereLight('#fff1dd','#756f68',1.1));
   });
