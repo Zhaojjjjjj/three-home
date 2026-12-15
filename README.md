@@ -189,12 +189,22 @@ three-home/
 │   ├── studio.js           环境光照与接触阴影
 │   ├── hangar.js           世界地面、机库结构与环境雾
 │   ├── workshop.js         维修工位、程序表面与观察切除
-│   └── detail.js           按屏幕尺寸选择细节绘制范围
+│   ├── detail.js           按屏幕尺寸选择细节绘制范围
+│   ├── experience.js       引导、作业流程与停靠验收
+│   ├── yard.js             交付场区与车位标记
+│   ├── scenarios.js        路线、车型与验收阈值配置
+│   ├── attempts.js         本地尝试记录与导出
+│   ├── inspection.js       关键姿态检查面板
+│   ├── move-pad.js         触控移动垫输入
+│   ├── device-benchmark.js 真机帧率基准（?benchmark=1）
+│   └── fallback.js         加载失败／超时时的备用影片降级
 ├── vendor/                 本地 Three.js 与 addons
 ├── assets/                 环境数据与来源说明
 ├── tests/                  机械合同、交互、视觉与录制工具
 ├── docs/                   历史证据、录像、测量及设计记录
 ├── blender/                独立 Blender 建模探索
+├── .github/workflows/      Quality gate CI
+├── .gitignore              本地环境、缓存与生成产物忽略规则
 └── requirements-dev.txt    Python 验收工具依赖
 ```
 
