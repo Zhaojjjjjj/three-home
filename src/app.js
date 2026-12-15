@@ -23,7 +23,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
-renderer.domElement.setAttribute('aria-label','可交互三维模型');stage.prepend(renderer.domElement);
+renderer.domElement.setAttribute('role','img');renderer.domElement.setAttribute('aria-label','可交互三维模型');stage.prepend(renderer.domElement);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(36,1,.04,100);
 const controls=new OrbitControls(camera,renderer.domElement);
@@ -401,6 +401,7 @@ function syncStatus(coupling){
 function syncModeStatus(truck,transforming){
   setText(statusText,transforming?'机械变形中':truck?'牵引车形态':modes[state.action]);
   setText(modeBadge,transforming?'变形中':truck?'卡车':'机器人');
+  renderer.domElement.setAttribute('aria-label','可交互三维模型，当前'+statusText.textContent);
   setText(subtitle,transforming?(state.phaseLabel||'准备承重交接'):truck?(freight.attached?'SEMI  /  DRY VAN':'6 × 4  /  TRACTOR'):'INTERACTIVE 3D');
   shiftTrack.hidden=!transforming;
   actionButtons.forEach(button=>setPressed(button,!truck&&!transforming && button.dataset.action===state.action));
