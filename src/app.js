@@ -425,6 +425,7 @@ function couplingBlocked(coupling){
   if(Math.abs(motion.road.velocity)>.015)return '停车后可挂接或摘下';
   if(freight.doorsBusy)return '关闭厢门后可摘挂';
   if(freight.lowering)return '等待支腿落地';
+  if(freight.snapping)return '等待货厢吸附锁定';
   if(!freight.attached && !coupling.aligned)return '倒车，将牵引座对准停放的货厢';
   return '';
 }
@@ -445,7 +446,9 @@ function syncRoadStatus(coupling){
   if(doorsButton.hidden===freight.attached)doorsButton.hidden=!freight.attached;
   if(doorsButton.disabled!==(moving||freight.lowering))doorsButton.disabled=moving||freight.lowering;
   setText(doorsButton,freight.open?'关厢门':'开厢门');setPressed(doorsButton,freight.open);
-  if(experience.inspect().mode==='job' && paused && reason)setText(yardNote,reason);
+  if(coupling.snapping)setText(yardNote,'货厢吸附对接中…');
+  else if(yardNote.textContent==='货厢吸附对接中…' && freight.attached)setText(yardNote,'牵引销锁定 · 支腿收起');
+  else if(experience.inspect().mode==='job' && paused && reason)setText(yardNote,reason);
   else if(couplingHint)setText(yardNote,couplingHint);
   else if(paused && reason)setText(yardNote,reason);
   else if(yardNote.textContent==='继续作业后可摘挂')setText(yardNote,'');

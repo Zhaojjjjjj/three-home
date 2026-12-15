@@ -104,11 +104,11 @@ function buildVan(materials,model,skin,onTextureReady){
 export function createFreight(scene,materials,actor,hitch,isParked=()=>true,skin=getScenario().skin,onTextureReady=()=>{}){
   const freight={
     group:new THREE.Group(),wheels:[],stands:[],doors:[],rearLamps:{},
-    attached:false,introduced:false,open:false,doorAngle:0,lowering:false
+    attached:false,introduced:false,open:false,doorAngle:0,lowering:false,articulationClamped:false
   };
   const pin=new THREE.Vector3(),last=new THREE.Vector3(),travel=new THREE.Vector3(),heading=new THREE.Vector3();
   const localBounds=new THREE.Box3(),worldBounds=new THREE.Box3(),inverseGroup=new THREE.Matrix4(),relative=new THREE.Matrix4(),meshBounds=new THREE.Box3();
-  let built=false,localBoundsDirty=true;
+  let built=false,localBoundsDirty=true,snap=null;
   freight.group.name='detachable-dry-van';freight.group.visible=false;scene.add(freight.group);
 
   function invalidateBounds(){localBoundsDirty=true;}
@@ -120,21 +120,24 @@ export function createFreight(scene,materials,actor,hitch,isParked=()=>true,skin
   }
   function align(){hitch.getWorldPosition(pin);pin.y=0;}
   function couplingStatus(){
-    if(!freight.introduced)return {introduced:false,distance:0,signedAngle:0,yawError:0,lateral:0,longitudinal:0,aligned:true};
+    if(!freight.introduced)return {introduced:false,distance:0,signedAngle:0,yawError:0,lateral:0,longitudinal:0,aligned:true,articulation:0,articulationClamped:false,snapping:false};
     align();
     const dx=pin.x-freight.group.position.x,dy=pin.y-freight.group.position.y,dz=pin.z-freight.group.position.z;
     const yawError=wrap(actor.rotation.y-freight.group.rotation.y),cos=Math.cos(actor.rotation.y),sin=Math.sin(actor.rotation.y);
     const distance=Math.hypot(dx,dy,dz),lateral=dx*cos-dz*sin,longitudinal=dx*sin+dz*cos;
-    return {introduced:true,distance,signedAngle:yawError,yawError,lateral,longitudinal,aligned:distance<.16&&Math.abs(yawError)<.31};
+    return {introduced:true,distance,signedAngle:yawError,yawError,lateral,longitudinal,aligned:distance<.16&&Math.abs(yawError)<.31,
+      articulation:wrap(freight.group.rotation.y-actor.rotation.y),articulationClamped:freight.articulationClamped,snapping:Boolean(snap)};
   }
   function canCouple(){return !freight.introduced||couplingStatus().aligned;}
   function toggle(){
     if(!isParked())return false;
     if(freight.lowering||freight.doorsBusy)return false;
-    if(freight.attached){freight.lowering=true;return true;}
+    if(freight.attached){snap=null;freight.lowering=true;return true;}
     if(!canCouple())return false;
-    ensureBuilt();align();if(!freight.introduced)freight.group.rotation.y=actor.rotation.y;
-    freight.introduced=true;freight.attached=true;freight.group.visible=true;freight.group.position.copy(pin);last.copy(pin);return true;
+    ensureBuilt();align();
+    if(!freight.introduced){freight.group.rotation.y=actor.rotation.y;freight.group.position.copy(pin);}
+    else snap={t:0,from:freight.group.position.clone(),fromYaw:freight.group.rotation.y};
+    freight.introduced=true;freight.attached=true;freight.group.visible=true;last.copy(pin);return true;
   }
   function placeParked(position,yaw){
     if(!position||!Number.isFinite(position.x)||position.y!==0||!Number.isFinite(position.z)||!Number.isFinite(yaw))
@@ -166,11 +169,29 @@ export function createFreight(scene,materials,actor,hitch,isParked=()=>true,skin
     for(const name of Object.keys(freight.rearLamps))freight.rearLamps[name].emissiveIntensity=freight.attached?materials[name].emissiveIntensity:.015;
     if(changed)invalidateBounds();
     if(!freight.attached)return;
-    align();travel.subVectors(pin,last);last.copy(pin);
+    align();
+    if(snap){
+      // Adsorption: ease the parked trailer onto the kingpin instead of
+      // teleporting up to the 0.16 m / 0.31 rad coupling tolerance.
+      snap.t+=dt/.38;
+      const k=1-Math.pow(1-Math.min(snap.t,1),3);
+      travel.copy(freight.group.position);
+      freight.group.position.lerpVectors(snap.from,pin,k);
+      freight.group.rotation.y=snap.fromYaw+wrap(actor.rotation.y-snap.fromYaw)*k;
+      heading.copy(forward).applyAxisAngle(up,freight.group.rotation.y);
+      const rolled=freight.group.position.clone().sub(travel).dot(heading);
+      for(const wheel of freight.wheels)wheel.rotation.x+=rolled/radius;
+      last.copy(pin);invalidateBounds();
+      if(snap.t>=1)snap=null;
+      return;
+    }
+    travel.subVectors(pin,last);last.copy(pin);
     const yaw=freight.group.rotation.y;
     const lateral=travel.x*Math.cos(yaw)-travel.z*Math.sin(yaw);
     const yawGoal=yaw+lateral/Math.abs(axle);
-    freight.group.rotation.y=actor.rotation.y+THREE.MathUtils.clamp(wrap(yawGoal-actor.rotation.y),-.75,.75);
+    const articulation=wrap(yawGoal-actor.rotation.y);
+    freight.articulationClamped=Math.abs(articulation)>.75;
+    freight.group.rotation.y=actor.rotation.y+THREE.MathUtils.clamp(articulation,-.75,.75);
     freight.group.position.copy(pin);
     heading.copy(forward).applyAxisAngle(up,(yaw+freight.group.rotation.y)/2);
     const distance=travel.dot(heading);
@@ -195,14 +216,15 @@ export function createFreight(scene,materials,actor,hitch,isParked=()=>true,skin
     freight.group.updateWorldMatrix(true,false);worldBounds.copy(localBounds).applyMatrix4(freight.group.matrixWorld);return worldBounds;
   }
   function reset(){
-    freight.group.visible=false;freight.introduced=false;freight.attached=false;freight.lowering=false;freight.open=false;freight.doorAngle=0;
+    freight.group.visible=false;freight.introduced=false;freight.attached=false;freight.lowering=false;freight.open=false;freight.doorAngle=0;snap=null;freight.articulationClamped=false;
     freight.doors.forEach(door=>door.rotation.y=0);freight.stands.forEach(jack=>jack.position.y=0);freight.wheels.forEach(wheel=>wheel.rotation.x=0);
     if(built){for(const name of Object.keys(freight.rearLamps))freight.rearLamps[name].emissiveIntensity=.015;invalidateBounds();}
   }
   Object.defineProperties(freight,{
     doorsBusy:{enumerable:true,get:()=>freight.open||freight.doorAngle>.014},
-    driveLocked:{enumerable:true,get:()=>freight.attached&&(freight.doorsBusy||freight.lowering)},
-    active:{enumerable:true,get:()=>built&&freight.introduced&&(
+    driveLocked:{enumerable:true,get:()=>freight.attached&&(freight.doorsBusy||freight.lowering||Boolean(snap))},
+    snapping:{enumerable:true,get:()=>Boolean(snap)},
+    active:{enumerable:true,get:()=>built&&freight.introduced&&(Boolean(snap)||
       Math.abs(freight.doorAngle-(freight.open?2.65:0))>.003||freight.lowering||
       freight.stands.some(jack=>Math.abs(jack.position.y-(freight.attached&&!freight.lowering?.263:0))>.003))}
   });
