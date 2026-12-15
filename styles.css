@@ -131,3 +131,6 @@ body{grid-template-rows:76px minmax(min-content,1fr) auto}main{grid-template-row
   .yard-demo .console-deck #roadPanel{max-width:420px}
   .yard-demo .console-deck #yardNote:not(:empty){padding-block:1px;line-height:15px}
 }
+
+/* First load: controls are inert until the module is ready (fallback.js). */
+body.booting .console-deck,body.booting .sidebar,body.booting #experience,body.booting .road-panel{opacity:.55}
