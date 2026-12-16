@@ -13,6 +13,7 @@ import { createAttempts } from './attempts.js';
 import { installInspection } from './inspection.js';
 import { createExperience } from './experience.js';
 import { createYard } from './yard.js';
+import { fitBoundsDistance,poseChanged } from './camera-math.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -182,7 +183,7 @@ function experienceSnapshot(eligible=false,coupling){
     hitchX:hitchPosition.x,hitchZ:hitchPosition.z,distance:coupling.distance,yawError:coupling.yawError,aligned:coupling.aligned};
 }
 function cameraPose(){return [...camera.position.toArray(),...controls.target.toArray()];}
-function cameraChanged(before,after=cameraPose()){return before.some((value,index)=>Math.abs(value-after[index])>1e-4);}
+const cameraChanged=(before,after=cameraPose())=>poseChanged(before,after);
 function canObserve(){return !paused&&!document.hidden&&experienceFocused;}
 function userViewPreset(view){
   const before=cameraPose();viewPreset(view);
@@ -307,17 +308,7 @@ document.querySelector('#jobRetryBtn').addEventListener('click',startJob);
 document.querySelector('#jobExitBtn').addEventListener('click',()=>{if(yardDemo)location.assign('./');else reset();});
 pickupButton.addEventListener('click',()=>viewPickup());
 
-function fitDistance(bounds,direction){
-  if(!camera.aspect || !Number.isFinite(camera.aspect))return 0;
-  const half=bounds.getSize(new THREE.Vector3()).multiplyScalar(.5),slope=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
-  const right=unitY.clone().cross(direction).normalize(),up=direction.clone().cross(right);
-  let distance=0;
-  for(const width of [-half.x,half.x])for(const height of [-half.y,half.y])for(const depth of [-half.z,half.z]){
-    const corner=new THREE.Vector3(width,height,depth);
-    distance=Math.max(distance,corner.dot(direction)+Math.max(Math.abs(corner.dot(up)),Math.abs(corner.dot(right))/camera.aspect)*1.15/slope);
-  }
-  return distance;
-}
+const fitDistance=(bounds,direction)=>fitBoundsDistance(camera,bounds,direction,unitY);
 
 function viewPreset(view='overall',immediate=false,worldAligned=false){
   userView=null;orbitStart=null;
