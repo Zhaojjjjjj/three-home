@@ -209,7 +209,7 @@ three-home/
 └── requirements-dev.txt    Python 验收工具依赖
 ```
 
-`src/truck.js`、`src/refinement.js` 是保留的历史实现，当前入口不加载。网页主体由 JavaScript 生成，不依赖 Blender，也没有接入 `.blend`／GLB 的导出加载流程。
+网页主体由 JavaScript 生成，不依赖 Blender，也没有接入 `.blend`／GLB 的导出加载流程。
 
 ## 开发与测试
 
@@ -250,7 +250,7 @@ python -B tests/release_check.py --report /tmp/three-home-release.json
 
 ### 自动质量门禁
 
-`.github/workflows/quality-gate.yml` 在 PR、推送到 `main` 和手动触发时运行 Python 单测、Node 22 状态测试及完整静态发布验收。发布检查使用带 MP4 解码支持的 Google Chrome Stable；配套 Playwright Chromium 适用于机构/几何检查，但不能替代影片实际播放验收。门禁不包含视觉认可或设备性能基准，也不修改 Pages 部署与分支保护。
+`.github/workflows/quality-gate.yml` 在 PR、推送到 `main` 和手动触发时运行：Python 单测、Node 22 状态测试、完整静态发布验收，以及一组确定性浏览器行为测试（动作契约 rig/gait/gestures/transitions、道路、货厢回归与挂接 E2E、维修层、界面移动、触屏控制、环境视觉）。发布检查使用带 MP4 解码支持的 Google Chrome Stable；几何与环境等检查使用配套 Playwright Chromium，但不替代影片实际播放验收。门禁不包含视觉认可、真机或软件渲染性能基准（设备基准见[手机真机性能基线](#手机真机性能基线)）。Pages 由独立的 `.github/workflows/pages.yml` 部署。
 
 `CI=true` 为共用启动器启用 SwiftShader 软件 WebGL 和 30 秒操作等待，未指定 `CHROME` 时使用配套 Chromium。本机默认浏览器和 6 秒操作等待保持不变。软件渲染下完整 UI 检查可显式使用 `MOTION_TRANSFORM_TIMEOUT=30`；它只延长有界完成等待，不改变动作、几何或取景断言，也不是帧率承诺。
 
@@ -362,15 +362,11 @@ KEEP_TEST_MEDIA=1 MOTION_OUT=./qa-output \
 
 ## 静态部署
 
-项目没有构建产物目录。部署时保留仓库根目录结构，包括 `index.html`、`styles.css`、`favicon.svg`、`src/`、`vendor/`、`assets/` 和 `.nojekyll`；需要历史画廊时一并保留 `docs/`。
+项目没有构建产物目录，也不需要在本地运行构建。线上 GitHub Pages 由 `.github/workflows/pages.yml` 通过 GitHub Actions 发布：推送 `main` 或手动触发 `workflow_dispatch` 时，工作流只把站点所需文件复制到临时目录再上传为 Pages 产物，**不发布** `docs/` 历史媒体、`tests/`、`blender/` 或 CI 文件。
 
-当前 GitHub Pages 使用 **`main` 分支的根目录 `/`** 发布：
+实际发布清单与 [`tests/release_check.py`](tests/release_check.py) 的静态验收一致：文件 `index.html`、`styles.css`、`favicon.svg`、`.nojekyll`，目录 `src/`、`vendor/`、`assets/`。
 
-1. 在仓库 **Settings → Pages** 中选择对应分支与目录。
-2. 将需要发布的改动提交并推送到该分支。
-3. 等待 `pages-build-deployment` 完成，再访问[在线演示](https://zhaojjjjjj.github.io/three-home/)。
-
-**本地保存不会自动更新线上。** 线上以已完成的 Pages 部署为准，可能晚于本地工作树。也可使用其他静态托管服务，不需要应用服务器或后端 API。
+首次切换到 Actions 发布需在仓库 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**（一次性设置）；之后推送 `main` 即自动部署。**本地保存不会自动更新线上**，线上以已完成的 Pages 部署为准。需要历史画廊时可直接在仓库查看 `docs/`。也可使用其他静态托管服务，不需要应用服务器或后端 API。
 
 ## 常见问题
 
@@ -403,6 +399,6 @@ KEEP_TEST_MEDIA=1 MOTION_OUT=./qa-output \
 
 - **环境素材**：Sergej Majboroda 为 Poly Haven 拍摄的 [Small Hangar 01](https://polyhaven.com/a/small_hangar_01)，按 [CC0](https://polyhaven.com/license) 提供。本地全景与 HDR 数据格式见 [`assets/README.md`](assets/README.md)。
 - **Three.js**：随仓库提供的库文件标注 MIT，见 [`vendor/three.module.js`](vendor/three.module.js) 中的第三方许可声明。
-- **项目代码**：仓库目前未提供覆盖原创代码的项目级 `LICENSE`。第三方素材或库的授权不能直接视为整个项目的授权；复用、修改或再分发前请确认适用许可。
+- **项目代码**：本仓库原创源码以 [MIT 许可](LICENSE) 发布，见根目录 [`LICENSE`](LICENSE)。该许可仅覆盖原创代码；下列第三方素材、库及角色／IP 权利不在此许可范围内。
 
 这是非官方的角色主题技术实验；相关角色、名称与标识的权利归各自权利方所有。
