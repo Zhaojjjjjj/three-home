@@ -196,6 +196,7 @@ three-home/
 │   ├── attempts.js         本地尝试记录与导出
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
+│   ├── camera-math.js      相机取景距离与位姿变化判定
 │   ├── device-benchmark.js 真机帧率基准（?benchmark=1）
 │   └── fallback.js         加载失败／超时时的备用影片降级
 ├── vendor/                 本地 Three.js 与 addons
