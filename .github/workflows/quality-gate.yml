@@ -10,23 +10,30 @@ on:
 permissions:
   contents: read
 
+# Cancel superseded runs on the same ref to save runner minutes.
+concurrency:
+  group: quality-gate-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   quality-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     env:
       CI: 'true'
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: '22'
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
         with:
           python-version: '3.12'
 
@@ -52,3 +59,49 @@ jobs:
         env:
           CHROME: /usr/bin/google-chrome
         run: python -B tests/release_check.py
+
+  # Lightweight deterministic browser tests in a parallel job so the core gate
+  # stays fast and each has its own budget. Render-heavy checks (motion_contract
+  # gait simulation, environment_visual, freight E2E, ui_motion, hangar_workshop)
+  # are far too slow under ubuntu SwiftShader and stay as local acceptance runs;
+  # static release acceptance above already covers the transform, delivery E2E
+  # and MP4 fallbacks with branded Chrome.
+  behavior-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI: 'true'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: '3.12'
+
+      - name: Install Python test dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Install Playwright Chromium for geometry checks
+        run: python -m playwright install --with-deps chromium
+
+      - name: Run deterministic browser behavior tests
+        run: |
+          set -euo pipefail
+          # Serve the repo root on 127.0.0.1:8000 for the standalone scripts.
+          python -m http.server 8000 --bind 127.0.0.1 >/tmp/httpd.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl -sf -o /dev/null http://127.0.0.1:8000/index.html; then break; fi
+            sleep 0.5
+          done
+          # CI=true (job env) gives SwiftShader + 30s actionability waits; CHROME
+          # is unset here so checks use the matching Chromium.
+          export VIEWER_URL=http://127.0.0.1:8000/
+          python -B tests/road_test.py
+          python -B tests/freight_regression.py
+          python -B tests/mobile_controls_test.py
