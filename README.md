@@ -250,7 +250,7 @@ python -B tests/release_check.py --report /tmp/three-home-release.json
 
 ### 自动质量门禁
 
-`.github/workflows/quality-gate.yml` 在 PR、推送到 `main` 和手动触发时运行：Python 单测、Node 22 状态测试、完整静态发布验收，以及一组确定性浏览器行为测试（动作契约 rig/gait/gestures/transitions、道路、货厢回归与挂接 E2E、维修层、界面移动、触屏控制、环境视觉）。发布检查使用带 MP4 解码支持的 Google Chrome Stable；几何与环境等检查使用配套 Playwright Chromium，但不替代影片实际播放验收。门禁不包含视觉认可、真机或软件渲染性能基准（设备基准见[手机真机性能基线](#手机真机性能基线)）。Pages 由独立的 `.github/workflows/pages.yml` 部署。
+`.github/workflows/quality-gate.yml` 在 PR、推送到 `main` 和手动触发时运行：`quality-gate` 作业执行 Python 单测、Node 22 状态测试与完整静态发布验收（Google Chrome Stable 验收 MP4）；并行的 `behavior-gate` 作业在配套 Playwright Chromium 下运行一组确定性浏览器行为测试（动作契约 rig/gait/gestures/transitions、道路、货厢回归、维修层、界面移动、触屏控制）。较重的挂接 E2E（`freight_test.py`）与环境视觉（`environment_visual_test.py`）属耗时较长的本地验收，不纳入 CI。门禁不包含视觉认可、真机或软件渲染性能基准（设备基准见[手机真机性能基线](#手机真机性能基线)）。Pages 由独立的 `.github/workflows/pages.yml` 部署。
 
 `CI=true` 为共用启动器启用 SwiftShader 软件 WebGL 和 30 秒操作等待，未指定 `CHROME` 时使用配套 Chromium。本机默认浏览器和 6 秒操作等待保持不变。软件渲染下完整 UI 检查可显式使用 `MOTION_TRANSFORM_TIMEOUT=30`；它只延长有界完成等待，不改变动作、几何或取景断言，也不是帧率承诺。
 

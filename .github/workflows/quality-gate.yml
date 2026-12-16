@@ -18,7 +18,7 @@ concurrency:
 jobs:
   quality-gate:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     env:
       CI: 'true'
     steps:
@@ -40,9 +40,6 @@ jobs:
       - name: Install Python test dependencies
         run: python -m pip install -r requirements-dev.txt
 
-      - name: Install Playwright Chromium for geometry and visual checks
-        run: python -m playwright install --with-deps chromium
-
       - name: Install Google Chrome Stable with MP4 codec support
         run: |
           curl --fail --silent --show-error --location \
@@ -63,6 +60,32 @@ jobs:
           CHROME: /usr/bin/google-chrome
         run: python -B tests/release_check.py
 
+  # Deterministic browser behavior tests, kept in a parallel job so the core
+  # gate stays fast and each job has its own budget. The heavier
+  # freight_test.py (E2E) and environment_visual_test.py runs stay local
+  # acceptance checks because they dominate CI wall time under SwiftShader.
+  behavior-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CI: 'true'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: '3.12'
+
+      - name: Install Python test dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Install Playwright Chromium for geometry and visual checks
+        run: python -m playwright install --with-deps chromium
+
       - name: Run deterministic browser behavior tests
         run: |
           set -euo pipefail
@@ -80,8 +103,6 @@ jobs:
           python -B tests/motion_contract.py --sections rig,gait,gestures,transitions
           python -B tests/road_test.py
           python -B tests/freight_regression.py
-          python -B tests/freight_test.py
           python -B tests/ui_motion_test.py
           python -B tests/mobile_controls_test.py
           python -B tests/hangar_workshop_test.py
-          python -B tests/environment_visual_test.py
