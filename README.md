@@ -205,8 +205,9 @@ three-home/
 ├── tests/                  机械合同、交互、视觉与录制工具
 ├── docs/                   历史证据、录像、测量及设计记录
 ├── blender/                独立 Blender 建模探索
-├── .github/workflows/      Quality gate CI
+├── .github/workflows/      Quality gate CI 与 Pages 发布
 ├── .gitignore              本地环境、缓存与生成产物忽略规则
+├── LICENSE                 原创代码 MIT 许可
 └── requirements-dev.txt    Python 验收工具依赖
 ```
 
