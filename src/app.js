@@ -16,6 +16,7 @@ import { createYard } from './yard.js';
 import { fitBoundsDistance,poseChanged } from './camera-math.js';
 import { tourCopy,buildJobCopy,phaseNames,collisionSummary } from './experience-copy.js';
 import { createBootContacts } from './contact-shadows.js';
+import { buildDeliveryRecord } from './delivery-record.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -196,17 +197,11 @@ const recordDownload=document.querySelector('#recordDownload');
 function syncDeliveryRecord(record){
   recordPanel.hidden=!record;
   if(!record){recordDownload.removeAttribute('href');return;}
-  const offset=record.offsetMeters.toFixed(2),angle=record.headingDegrees.toFixed(1);
-  setText(document.querySelector('#offsetReading'),offset+' m');
-  setText(document.querySelector('#headingReading'),angle+'°');
-  // CSV route names may include commas or double quotes.
-  const csvName=/[",\n\r]/.test(jobRoute.recordName) ? '"'+jobRoute.recordName.replace(/"/g,'""')+'"' : jobRoute.recordName;
-  const csv=[
-    '模拟场景,交付状态,停靠偏差(m),允许偏差(m),朝向偏差(度),允许朝向偏差(度),路线版本,货厢四角',
-    [csvName,'支腿已落地',offset,deliveryLimits.meters,angle,deliveryLimits.degrees,jobRoute.version,'线内'].join(',')
-  ].join('\r\n');
-  recordDownload.download=jobRoute.recordName+'记录.csv';
-  recordDownload.href='data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+csv);
+  const built=buildDeliveryRecord(record,jobRoute,deliveryLimits);
+  setText(document.querySelector('#offsetReading'),built.offset+' m');
+  setText(document.querySelector('#headingReading'),built.angle+'°');
+  recordDownload.download=built.filename;
+  recordDownload.href=built.href;
 }
 function syncExperience(){
   const {mode,phase}=experience.inspect(),tour=mode==='tour',job=mode==='job',complete=phase==='complete';
