@@ -17,6 +17,7 @@ import { fitBoundsDistance,poseChanged } from './camera-math.js';
 import { tourCopy,buildJobCopy,phaseNames,collisionSummary } from './experience-copy.js';
 import { createBootContacts } from './contact-shadows.js';
 import { buildDeliveryRecord } from './delivery-record.js';
+import { createTourPreference } from './tour-preference.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -119,17 +120,11 @@ const jobButton=document.querySelector('#jobStartBtn'),jobActions=document.query
 const experienceStep=document.querySelector('#experienceStep'),experienceInstruction=document.querySelector('#experienceInstruction'),experienceInvite=document.querySelector('#experienceInvite'),jobReadout=document.querySelector('#jobReadout');
 const pickupButton=document.querySelector('#pickupViewBtn'),yard=createYard(scene,jobRoute),hitchPosition=new THREE.Vector3();
 const jobCopy=buildJobCopy(jobRoute.directions);
-const tourKey='three-home:tour:v1';
-let observation=0,userView=null,orbitStart=null,experienceFocused=true,tourPreference='',tourSaved=false,experienceView='';
-try{
-  const saved=JSON.parse(localStorage.getItem(tourKey));
-  if(saved?.version===1 && ['skipped','complete'].includes(saved.status))tourPreference=saved.status;
-}catch{document.querySelector('#experienceStorageNote').hidden=false;}
-function saveTourPreference(status){
-  tourPreference=status;
-  try{localStorage.setItem(tourKey,JSON.stringify({version:1,status}));}
-  catch{document.querySelector('#experienceStorageNote').hidden=false;}
-}
+let observation=0,userView=null,orbitStart=null,experienceFocused=true,tourSaved=false,experienceView='';
+const tourPreference=createTourPreference(window,()=>{
+  document.querySelector('#experienceStorageNote').hidden=false;
+});
+const saveTourPreference=status=>tourPreference.save(status);
 const tractorEnvelope={halfWidth:Math.max(-truckBounds.min.x,truckBounds.max.x),rear:truckBounds.min.z,front:truckBounds.max.z};
 function obstacleContact(){
   if(!onRoad()||!jobRoute.obstacles.length)return null;
@@ -206,7 +201,7 @@ function syncDeliveryRecord(record){
 function syncExperience(){
   const {mode,phase}=experience.inspect(),tour=mode==='tour',job=mode==='job',complete=phase==='complete';
   if(tour&&complete&&!tourSaved){saveTourPreference('complete');tourSaved=true;}
-  const key=`${mode}:${phase}:${tourPreference}`;
+  const key=`${mode}:${phase}:${tourPreference.value}`;
   if(key===experienceView)return;
   const focus=document.activeElement;
   if(!job&&(jobActions.contains(focus)||recordPanel.contains(focus)))jobButton.focus({preventScroll:true});
@@ -217,7 +212,7 @@ function syncExperience(){
   tourButton.disabled=job;tourButton.title=job?'退出并重置后可重新开始引导':'';
   tourActions.hidden=!tour;jobActions.hidden=!job;tourSkipButton.hidden=complete;tourDoneButton.hidden=!complete;
   pickupButton.hidden=job&&!['transform','pickup','recover'].includes(phase);jobReadout.hidden=!job||complete||phase==='obstructed';
-  experienceInvite.hidden=Boolean(tourPreference)||job;
+  experienceInvite.hidden=Boolean(tourPreference.value)||job;
   const copy=(job?jobCopy:tourCopy)[phase];
   if(copy){
     const title=yardDemo&&job?copy[0].replace(/^\d+ \/ \d+ · /,''):copy[0];

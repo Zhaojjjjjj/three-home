@@ -193,6 +193,7 @@ three-home/
 │   ├── detail.js           按屏幕尺寸选择细节绘制范围
 │   ├── experience.js       引导、作业流程与停靠验收
 │   ├── experience-copy.js  引导／作业文案与碰柱摘要
+│   ├── tour-preference.js  引导完成／跳过偏好存储
 │   ├── yard.js             交付场区与车位标记
 │   ├── scenarios.js        路线、车型与验收阈值配置
 │   ├── attempts.js         本地尝试记录与导出
