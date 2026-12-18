@@ -196,6 +196,7 @@ three-home/
 │   ├── yard.js             交付场区与车位标记
 │   ├── scenarios.js        路线、车型与验收阈值配置
 │   ├── attempts.js         本地尝试记录与导出
+│   ├── delivery-record.js  交付记录读数与 CSV 导出
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
