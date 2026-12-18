@@ -187,6 +187,7 @@ three-home/
 │   ├── freight.js          货厢、牵引销、支腿与门机构
 │   ├── vehicle-specs.js   车型尺寸、货厢外包络与碰撞余量
 │   ├── studio.js           环境光照与接触阴影
+│   ├── contact-shadows.js  靴底接触影（随变形淡出）
 │   ├── hangar.js           世界地面、机库结构与环境雾
 │   ├── workshop.js         维修工位、程序表面与观察切除
 │   ├── detail.js           按屏幕尺寸选择细节绘制范围
