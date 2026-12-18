@@ -15,6 +15,7 @@ import { createExperience } from './experience.js';
 import { createYard } from './yard.js';
 import { fitBoundsDistance,poseChanged } from './camera-math.js';
 import { tourCopy,buildJobCopy,phaseNames,collisionSummary } from './experience-copy.js';
+import { createBootContacts } from './contact-shadows.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -42,29 +43,7 @@ const equipment=createRoadEquipment(rig,M);
 const freight=createFreight(scene,M,root,rig.mechanisms.hitch,()=>Math.abs(motion.road.velocity)<=.015,jobRoute.skin,wake);
 const detail=createDetail(scene);let detailedFreight=false;
 const vanContact=contact.clone();vanContact.material=contact.material.clone();vanContact.name='freight-contact-shadow';vanContact.scale.set(.72,3.45,1);vanContact.visible=false;scene.add(vanContact);
-const bootContacts=[rig.joints.legL,rig.joints.legR].map(leg=>{
-  const patch=contact.clone();
-  patch.name='sole-contact-'+leg.side;
-  patch.material=contact.material.clone();
-  patch.renderOrder=1;
-  scene.add(patch);
-  return {sole:leg.sole,patch};
-});
-const soleCenter=new THREE.Vector3(),soleTip=new THREE.Vector3();
-function updateBootContacts(progress){
-  const support=1-THREE.MathUtils.smoothstep(progress,.25,.58);
-  for(const {sole,patch} of bootContacts){
-    patch.visible=support>0;
-    if(!patch.visible)continue;
-    sole.getWorldPosition(soleCenter);
-    sole.localToWorld(soleTip.set(0,0,1)).sub(soleCenter);
-    const height=Math.max(0,soleCenter.y-.0325);
-    patch.material.opacity=support*.78*(1-THREE.MathUtils.smoothstep(height,.015,.47));
-    patch.position.set(soleCenter.x,.004,soleCenter.z);
-    patch.rotation.z=-Math.atan2(soleTip.x,soleTip.z);
-    patch.scale.set(.30+height*.16,.55+height*.18,1);
-  }
-}
+const bootContacts=createBootContacts(scene,contact,[rig.joints.legL,rig.joints.legR]);
 const keyOffset=key.position.clone();
 const robotBounds=new THREE.Box3().setFromObject(rig.group,true);
 // The raised roof and open wheel arches extend beyond both endpoint silhouettes.
@@ -568,7 +547,7 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   if(freight.attached){key.target.position.lerp(vanCenter,.55);key.target.position.y=0;}
   key.position.copy(key.target.position).add(keyOffset);
   const tractorFloor=truckCenter.clone().applyAxisAngle(unitY,root.rotation.y).add(root.position);
-  updateBootContacts(state.transform);
+  bootContacts.update(state.transform);
   contact.material.opacity=.48+.52*THREE.MathUtils.smoothstep(state.transform,0,.68);
   contact.position.x=THREE.MathUtils.lerp(currentFocus.x,tractorFloor.x,state.transform);
   contact.position.z=THREE.MathUtils.lerp(currentFocus.z,tractorFloor.z,state.transform);
