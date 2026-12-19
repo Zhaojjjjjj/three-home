@@ -18,6 +18,7 @@ import { tourCopy,buildJobCopy,phaseNames,collisionSummary } from './experience-
 import { createBootContacts } from './contact-shadows.js';
 import { buildDeliveryRecord } from './delivery-record.js';
 import { createTourPreference } from './tour-preference.js';
+import { createShadowTracker } from './shadow-tracker.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -59,37 +60,16 @@ const robotCenter=robotBounds.getCenter(new THREE.Vector3()),truckCenter=truckBo
 const foldingOffset=foldingBounds.getCenter(new THREE.Vector3()).sub(robotCenter.clone().lerp(truckCenter,liftProgress));
 const transitionBounds=robotBounds.clone().union(truckBounds).union(foldingBounds),subjectBounds=new THREE.Box3();
 let cameraTween=null,paused=false,ready=false,lastTime=performance.now();
-let frameHandle=null,inFrame=false,dirty=false,interacting=false,shadowDirty=true;
+let frameHandle=null,inFrame=false,dirty=false,interacting=false;
 const renderStats={renders:0,shadowUpdates:0};
 // The trailer is the only shadow-casting subtree constructed after startup.
-const shadowTransforms=[];
-function trackShadowObject(object){
-  shadowTransforms.push({object,matrix:new THREE.Matrix4(),visible:object.visible});
-}
-function trackCasters(group){
-  group.traverse(object=>{if(object.isMesh && object.castShadow)trackShadowObject(object);});
-}
-trackShadowObject(key);
-trackShadowObject(key.target);
-trackCasters(scene);
+const shadowTracker=createShadowTracker();
+shadowTracker.track(key);
+shadowTracker.track(key.target);
+shadowTracker.trackCasters(scene);
 function wake(){
   dirty=true;
   if(!inFrame && frameHandle===null && !document.hidden){lastTime=performance.now();frameHandle=requestAnimationFrame(frame);}
-}
-function shadowsChanged(){
-  let changed=shadowDirty;shadowDirty=false;
-  for(const previous of shadowTransforms){
-    const {object}=previous;
-    const elements=object.matrixWorld.elements,stored=previous.matrix.elements;
-    let moved=object.visible!==previous.visible;
-    for(let i=0;!moved && i<16;i++)moved=Math.abs(elements[i]-stored[i])>1e-8;
-    if(moved){
-      previous.matrix.copy(object.matrixWorld);
-      previous.visible=object.visible;
-      changed=true;
-    }
-  }
-  return changed;
 }
 function liftWeight(t){
   return THREE.MathUtils.smoothstep(t,0,liftProgress)*(1-THREE.MathUtils.smoothstep(t,liftProgress,1));
@@ -250,7 +230,7 @@ function startJob(){
   if(!freight.placeParked(jobRoute.pickup,jobRoute.pickup.yaw))throw new Error('作业初始化失败：货厢仍处于挂接或支腿过渡状态');
   experience.startJob(experienceSnapshot());attempts.start(jobRoute,experience.inspect().phase,retry);
   pilotReview.hidden=false;yard.show();viewPickup();syncExperience();syncJobReadout(experienceSnapshot());
-  dirty=true;shadowDirty=true;wake();
+  dirty=true;shadowTracker.markDirty();wake();
 }
 jobButton.addEventListener('click',startJob);
 document.querySelector('#jobRetryBtn').addEventListener('click',startJob);
@@ -396,7 +376,7 @@ function syncRoadStatus(coupling){
   else if(coupling.aligned && yardNote.textContent.startsWith('倒车'))setText(yardNote,'');
 }
 function setPressed(button,value){if(button.getAttribute('aria-pressed')!==String(value))button.setAttribute('aria-pressed',String(value));}
-function toggleRoad(name){if(onRoad()){equipment.switches[name]=!equipment.switches[name];equipment.update(0,true,motion.road);syncStatus();dirty=true;shadowDirty=true;wake();}}
+function toggleRoad(name){if(onRoad()){equipment.switches[name]=!equipment.switches[name];equipment.update(0,true,motion.road);syncStatus();dirty=true;shadowTracker.markDirty();wake();}}
 roadButtons.forEach(button=>button.addEventListener('click',()=>toggleRoad(button.dataset.road)));
 function freeTractor(){
   if(!freight.attached)return true;
@@ -413,13 +393,13 @@ function toggleFreight(){
   // Commit an accepted pickup before a pause can discard its pending edge.
   if(after.attached && !before.attached)experience.update(0,after);
   setText(yardNote,freight.lowering?'正在放下货厢支腿':'牵引销锁定 · 支腿收起');
-  if(!freight.lowering)viewPreset('overall');syncStatus();dirty=true;shadowDirty=true;wake();
+  if(!freight.lowering)viewPreset('overall');syncStatus();dirty=true;shadowTracker.markDirty();wake();
 }
 freightButton.addEventListener('click',toggleFreight);
 doorsButton.addEventListener('click',()=>{
   if(!onRoad() || !freight.attached || Math.abs(motion.road.velocity)>.015)return;
   freight.open=!freight.open;setText(yardNote,freight.open?'厢门开启 · 驻车制动':'厢门关闭后解除制动');
-  viewPreset(freight.open?'cargo':'overall');syncStatus();dirty=true;shadowDirty=true;wake();
+  viewPreset(freight.open?'cargo':'overall');syncStatus();dirty=true;shadowTracker.markDirty();wake();
 });
 function chooseAction(name,drive){
   if(!freeTractor())return;
@@ -478,11 +458,11 @@ function placeEquipment(){
 if(dockEquipment.matches)placeEquipment();
 dockEquipment.addEventListener('change',()=>{resetInput();placeEquipment();});
 function renderScene(){
-  if(freight.introduced&&!detailedFreight){detail.refresh();trackCasters(freight.group);shadowDirty=true;detailedFreight=true;}
+  if(freight.introduced&&!detailedFreight){detail.refresh();shadowTracker.trackCasters(freight.group);shadowTracker.markDirty();detailedFreight=true;}
   // LOD and shadow comparison read the same pose.
   scene.updateMatrixWorld(true);
-  if(detail.update(camera,renderer.domElement.clientHeight,true))shadowDirty=true;
-  const updateShadows=shadowsChanged();
+  if(detail.update(camera,renderer.domElement.clientHeight,true))shadowTracker.markDirty();
+  const updateShadows=shadowTracker.changed();
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=updateShadows;
   if(updateShadows)renderStats.shadowUpdates++;
   // Three.js normally repeats the full update at the start of render().
@@ -581,7 +561,7 @@ function step(dt,override={}){advance(dt,override,true);return motion.inspect();
 function reset(options={},restarting=false){
   inspection.close();if(!restarting)attempts.finish('退出');
   experience.reset();yard.hide();userView=null;orbitStart=null;syncExperience();
-  freight.reset();setText(yardNote,'');motion.reset(options);equipment.reset();state.follow=options.follow??true;state.view=options.view||'overall';cameraTween=null;resetInput();dirty=true;shadowDirty=true;
+  freight.reset();setText(yardNote,'');motion.reset(options);equipment.reset();state.follow=options.follow??true;state.view=options.view||'overall';cameraTween=null;resetInput();dirty=true;shadowTracker.markDirty();
   speed.value=String(state.speed);document.querySelector('#speedVal').textContent=state.speed.toFixed(1)+'×';
   lastFocus.copy(focus());viewPreset(state.view,true);draw(0);return motion.inspect();
 }
@@ -619,7 +599,7 @@ const inspection=installInspection({
     const previous={paused,autoFrame,view:state.view,progress:state.transform,camera:camera.position.clone(),target:controls.target.clone()};
     setPaused(true);document.body.classList.add('inspecting');return previous;
   },
-  seek(percent){motion.seekTransform(percent);dirty=true;shadowDirty=true;draw(0,true);},
+  seek(percent){motion.seekTransform(percent);dirty=true;shadowTracker.markDirty();draw(0,true);},
   frame(part,coords,radius){
     const target=part.getWorldPosition(new THREE.Vector3());
     const direction=new THREE.Vector3(...coords).normalize().applyAxisAngle(unitY,root.rotation.y);
@@ -629,7 +609,7 @@ const inspection=installInspection({
   leave(previous){
     document.body.classList.remove('inspecting');motion.seekTransform(previous.progress);
     viewPreset(previous.view,true);autoFrame=previous.autoFrame;camera.position.copy(previous.camera);controls.target.copy(previous.target);controls.update();
-    setPaused(previous.paused);dirty=true;shadowDirty=true;wake();
+    setPaused(previous.paused);dirty=true;shadowTracker.markDirty();wake();
   }
 });
 if(yardDemo){
