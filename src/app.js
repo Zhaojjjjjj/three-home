@@ -19,6 +19,7 @@ import { createBootContacts } from './contact-shadows.js';
 import { buildDeliveryRecord } from './delivery-record.js';
 import { createTourPreference } from './tour-preference.js';
 import { createShadowTracker } from './shadow-tracker.js';
+import { formatAttemptReview } from './attempt-summary.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -144,17 +145,11 @@ const pilotReview=document.querySelector('#pilotReview');
 pilotReview.hidden=!attempts.available;
 function showAttempts(){
   if(!pilotReview.open)return;
-  const rows=attempts.recent(5);
-  setText(document.querySelector('#attemptSummary'),`共 ${attempts.count} 次试跑，下列为最近 ${rows.length} 次。`);
-  const items=rows.map(row=>{
-    const stages=Object.entries(row.stages).filter(([id])=>phaseNames[id]);
-    const longest=stages.sort((a,b)=>b[1]-a[1])[0];
-    const detail=longest?` · 用时最长：${phaseNames[longest[0]]} ${longest[1].toFixed(1)} 秒`:'';
-    const retry=row.retry?` · 第 ${row.retry} 次重试`:'';
+  const review=formatAttemptReview(attempts.count,attempts.recent(5),phaseNames,collisionSummary);
+  setText(document.querySelector('#attemptSummary'),review.summary);
+  const items=review.lines.map(line=>{
     const item=document.createElement('li');
-    const collision=row.collision;
-    const cause=collision ? ` · ${collisionSummary(collision)}` : '';
-    item.textContent=`${row.name} v${row.version}${retry} · ${row.outcome}${cause}${detail}`;
+    item.textContent=line;
     return item;
   });
   document.querySelector('#attemptList').replaceChildren(...items);
