@@ -201,6 +201,7 @@ three-home/
 │   ├── delivery-record.js  交付记录读数与 CSV 导出
 │   ├── attempt-summary.js  试跑复盘摘要文案
 │   ├── job-readout.js      作业距离／角差读数文案
+│   ├── coupling-status.js  摘挂阻挡原因与对准提示文案
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
