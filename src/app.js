@@ -22,6 +22,7 @@ import { createShadowTracker } from './shadow-tracker.js';
 import { formatAttemptReview } from './attempt-summary.js';
 import { formatJobReadout } from './job-readout.js';
 import { couplingBlockReason,formatCouplingHint,gearLabel } from './coupling-status.js';
+import { resolveInput } from './input-state.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -286,10 +287,7 @@ controls.addEventListener('change',wake);
 const input={forward:false,back:false,left:false,right:false,brake:false},keys=new Set(),held=new Set();
 let actionForward=false;
 function updateInput(){
-  input.back=keys.has('KeyS')||keys.has('ArrowDown')||held.has('back');
-  input.forward=keys.has('KeyW')||keys.has('ArrowUp')||held.has('forward')||actionForward&&!input.back&&!motion.recovering;
-  input.left=keys.has('KeyA')||keys.has('ArrowLeft')||held.has('left');input.right=keys.has('KeyD')||keys.has('ArrowRight')||held.has('right');
-  input.brake=(keys.has('Space')||held.has('brake')) && onRoad();
+  Object.assign(input,resolveInput(keys,held,{actionForward,recovering:motion.recovering,onRoad:onRoad()}));
 }
 function resetInput(){actionForward=false;keys.clear();clearMovePad();}
 let lastStatus;
