@@ -21,6 +21,7 @@ import { createTourPreference } from './tour-preference.js';
 import { createShadowTracker } from './shadow-tracker.js';
 import { formatAttemptReview } from './attempt-summary.js';
 import { formatJobReadout } from './job-readout.js';
+import { couplingBlockReason,formatCouplingHint,gearLabel } from './coupling-status.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -330,17 +331,11 @@ function syncModeStatus(truck,transforming){
   setText(pauseButton,paused?'继续':'暂停');setPressed(pauseButton,paused);
 }
 function couplingBlocked(coupling){
-  if(experience.inspect().mode==='job' && !canObserve())return '继续作业后可摘挂';
-  if(Math.abs(motion.road.velocity)>.015)return '停车后可挂接或摘下';
-  if(freight.doorsBusy)return '关闭厢门后可摘挂';
-  if(freight.lowering)return '等待支腿落地';
-  if(freight.snapping)return '等待货厢吸附锁定';
-  if(!freight.attached && !coupling.aligned)return '倒车，将牵引座对准停放的货厢';
-  return '';
+  return couplingBlockReason({jobUnobserved:experience.inspect().mode==='job' && !canObserve(),velocity:motion.road.velocity,doorsBusy:freight.doorsBusy,lowering:freight.lowering,snapping:freight.snapping,attached:freight.attached,aligned:coupling.aligned});
 }
 function syncRoadStatus(coupling){
   const drive=motion.road;
-  setText(gear,drive.braking?'制动':drive.velocity>.015?'前进':drive.velocity<-.015?'倒车':'驻车');
+  setText(gear,gearLabel(drive));
   roadButtons.forEach(button=>setPressed(button,equipment.switches[button.dataset.road]));
   setText(freightButton,freight.attached?'摘下货厢':'挂接货厢');
   setPressed(freightButton,freight.attached);
@@ -348,8 +343,7 @@ function syncRoadStatus(coupling){
   const reason=couplingBlocked(coupling);
   const disabled=Boolean(reason);
   if(freightButton.disabled!==disabled)freightButton.disabled=disabled;
-  const correction=coupling.distance>=.16?(coupling.longitudinal>.08?'向后接近':coupling.longitudinal<-.08?'向前微调':`牵引座偏${coupling.lateral>0?'右':'左'}`):'调整车头角度';
-  const couplingHint=coupling.introduced&&!freight.attached?(coupling.aligned?'牵引销已对准 · 停车后可挂接':`倒车对准 · 距离 ${coupling.distance.toFixed(2)}m · 角差 ${Math.abs(coupling.yawError*180/Math.PI).toFixed(0)}° · ${correction}`):'';
+  const couplingHint=formatCouplingHint(coupling,freight.attached);
   const title=reason || '在牵引座挂接或摘下独立货厢';
   if(freightButton.title!==title)freightButton.title=title;
   if(doorsButton.hidden===freight.attached)doorsButton.hidden=!freight.attached;
