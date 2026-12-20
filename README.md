@@ -200,6 +200,7 @@ three-home/
 │   ├── attempts.js         本地尝试记录与导出
 │   ├── delivery-record.js  交付记录读数与 CSV 导出
 │   ├── attempt-summary.js  试跑复盘摘要文案
+│   ├── job-readout.js      作业距离／角差读数文案
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
