@@ -20,6 +20,7 @@ import { buildDeliveryRecord } from './delivery-record.js';
 import { createTourPreference } from './tour-preference.js';
 import { createShadowTracker } from './shadow-tracker.js';
 import { formatAttemptReview } from './attempt-summary.js';
+import { formatJobReadout } from './job-readout.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -198,16 +199,8 @@ function syncExperience(){
 }
 function syncJobReadout(snapshot){
   if(experience.inspect().mode!=='job'||experience.deliveryRecord)return;
-  const pickup=!snapshot.attached;
-  const pose=pickup?null:docking(jobRoute,snapshot);
-  const range=pickup?snapshot.distance:pose.offsetMeters;
-  const angle=pickup?Math.abs(snapshot.yawError)*180/Math.PI:pose.headingDegrees;
-  let hint=pickup?'对准后挂接':'整厢已入线，请驻车';
-  if(snapshot.lowering)hint='支腿正在落地';
-  else if(snapshot.doorsBusy)hint='请先关闭厢门';
-  else if(pose&&!pose.inside)hint=range<4?pose.corner+'越线 '+pose.excess.toFixed(2)+' m':'驶向绿色车位';
-  else if(Math.abs(snapshot.velocity)>.015)hint='先减速并制动停车';
-  setText(jobReadout,`${pickup?'取货对准':'距交付点'} ${range.toFixed(1)}m · 角差 ${angle.toFixed(0)}° · ${hint}`);
+  const pose=snapshot.attached?docking(jobRoute,snapshot):null;
+  setText(jobReadout,formatJobReadout(snapshot,pose));
 }
 function suspendExperience(){experience.update(0,experienceSnapshot(false));attempts.update(experience.inspect().phase,false,experience.collision);}
 function startTour(){inspection.close();if(experience.inspect().mode==='job')return;userView=null;orbitStart=null;tourSaved=false;experience.startTour(experienceSnapshot());syncExperience();wake();}
