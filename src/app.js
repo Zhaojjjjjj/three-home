@@ -27,6 +27,7 @@ import { formatModeStatus } from './mode-status.js';
 import { formatYardNote } from './yard-note.js';
 import { experienceViewState } from './experience-view.js';
 import { routeKey } from './key-route.js';
+import { viewDirections,pickupDirection,cabDirection,cargoDirection } from './camera-presets.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -231,8 +232,9 @@ const fitDistance=(bounds,direction)=>fitBoundsDistance(camera,bounds,direction,
 function viewPreset(view='overall',immediate=false,worldAligned=false){
   userView=null;orbitStart=null;
   state.view=view;autoFrame=true;dirty=true;
-  const direction=new THREE.Vector3(...(view==='front'?[0,.08,1]:view==='side'?[1,.105,.008]:view==='back'?[-.69,.18,-1]:view==='head'?[.32,.06,1]:[.52,.11,1])).normalize();
-  const truckDirection=view==='overall'?new THREE.Vector3(1.22,.43,1).normalize():direction.clone();
+  const preset=viewDirections(view);
+  const direction=new THREE.Vector3(...preset.robot).normalize();
+  const truckDirection=new THREE.Vector3(...preset.truck).normalize();
   const robotFit=fitDistance(robotBounds,direction),truckFit=fitDistance(truckBounds,truckDirection);
   distanceChange=truckFit-robotFit;
   const liftDirection=direction.clone().lerp(truckDirection,liftProgress).normalize();
@@ -242,11 +244,11 @@ function viewPreset(view='overall',immediate=false,worldAligned=false){
   let target=focus(),distance=robotFit+distanceChange*state.transform+foldingDistance*liftWeight(state.transform);
   direction.lerp(truckDirection,state.transform).normalize();
   if(view==='head' && state.transform===0){target=rig.joints.head.localToWorld(new THREE.Vector3(0,.19,.03));distance=Math.max(1.45,1.09/camera.aspect);}
-  if(view==='head' && state.transform===1){target=rig.mechanisms.chests[0].g.getWorldPosition(new THREE.Vector3()).lerp(rig.mechanisms.chests[1].g.getWorldPosition(new THREE.Vector3()),.5);distance=Math.max(2.85,2.48/camera.aspect);direction.set(.88,.24,1).normalize();}
+  if(view==='head' && state.transform===1){target=rig.mechanisms.chests[0].g.getWorldPosition(new THREE.Vector3()).lerp(rig.mechanisms.chests[1].g.getWorldPosition(new THREE.Vector3()),.5);distance=Math.max(2.85,2.48/camera.aspect);direction.set(...cabDirection).normalize();}
   if(!worldAligned)direction.applyAxisAngle(unitY,root.rotation.y);
   if(freight.attached && view==='cargo'){
     target=freight.group.localToWorld(new THREE.Vector3(0,1.25,-5.16));
-    direction.set(-.48,.22,-1).normalize().applyAxisAngle(unitY,freight.group.rotation.y);
+    direction.set(...cargoDirection).normalize().applyAxisAngle(unitY,freight.group.rotation.y);
     distance=Math.max(4.35,3.80/camera.aspect);
   }else if((freight.attached || freight.introduced && onRoad() && experience.inspect().mode==='job') && view!=='head'){
     root.updateMatrixWorld(true);
@@ -266,7 +268,7 @@ function viewPickup(){
   if(!freight.introduced)return;
   viewPreset('overall',true);root.updateMatrixWorld(true);
   const bounds=transitionBounds.clone().applyMatrix4(root.matrixWorld).union(freight.bounds());
-  const direction=new THREE.Vector3(1.22,.62,1).normalize(),target=bounds.getCenter(new THREE.Vector3()),distance=fitDistance(bounds,direction);
+  const direction=new THREE.Vector3(...pickupDirection).normalize(),target=bounds.getCenter(new THREE.Vector3()),distance=fitDistance(bounds,direction);
   autoFrame=false;cameraTween=null;controls.maxDistance=Math.max(24,distance*1.25);
   controls.target.copy(target);camera.position.copy(target).addScaledVector(direction,distance);camera.lookAt(target);controls.update();
   lastFocus.copy(focus());lastTransform=state.transform;wake();
