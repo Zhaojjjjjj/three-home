@@ -26,6 +26,7 @@ import { resolveInput } from './input-state.js';
 import { formatModeStatus } from './mode-status.js';
 import { formatYardNote } from './yard-note.js';
 import { experienceViewState } from './experience-view.js';
+import { routeKey } from './key-route.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -409,10 +410,11 @@ addEventListener('keydown',e=>{
   const target=e.target;
   if(target.isContentEditable || target.closest?.('input,textarea,select,video,summary'))return;
   if(e.code==='Space' && target.closest?.('button,a[href]'))return;
-  const accessory=({KeyL:'headlamps',KeyH:'hazards',KeyV:'wipers'})[e.code];
-  if(onRoad()&&accessory){if(!e.repeat)toggleRoad(accessory);return;}
-  if(e.code==='Space'){e.preventDefault();if(onRoad()){handoffActionDrive();keys.add(e.code);updateInput();wake();}else if(!e.repeat && state.transform===0)action('punch');return;}
-  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();handoffActionDrive();keys.add(e.code);updateInput();wake();}
+  const route=routeKey({code:e.code,repeat:e.repeat,onRoad:onRoad(),transform:state.transform});
+  if(route.preventDefault)e.preventDefault();
+  if(route.type==='accessory')toggleRoad(route.name);
+  else if(route.type==='brake'||route.type==='move'){handoffActionDrive();keys.add(e.code);updateInput();wake();}
+  else if(route.type==='punch')action('punch');
 });
 addEventListener('keyup',e=>{keys.delete(e.code);updateInput();wake();});
 addEventListener('blur',()=>{experienceFocused=false;userView=null;orbitStart=null;resetInput();suspendExperience();});
