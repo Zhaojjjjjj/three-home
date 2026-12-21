@@ -23,6 +23,7 @@ import { formatAttemptReview } from './attempt-summary.js';
 import { formatJobReadout } from './job-readout.js';
 import { couplingBlockReason,formatCouplingHint,gearLabel } from './coupling-status.js';
 import { resolveInput } from './input-state.js';
+import { formatModeStatus } from './mode-status.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -85,7 +86,6 @@ function focus(){
 }
 const lastFocus=focus();let lastTransform=0,lastHeading=root.rotation.y;
 const actionButtons=[...document.querySelectorAll('[data-action]')];
-const modes={idle:'待机中',walk:'行走中',run:'奔跑中',wave:'挥手',punch:'出拳'};
 const statusText=document.querySelector('#statusText'),modeBadge=document.querySelector('#modeBadge'),transformButton=document.querySelector('#transformBtn');
 const followButton=document.querySelector('#followBtn'),speed=document.querySelector('#speed');
 const roadPanel=document.querySelector('#roadPanel'),roadButtons=[...document.querySelectorAll('[data-road]')];
@@ -306,27 +306,28 @@ function syncStatus(coupling){
   if(truck)syncRoadStatus(coupling??freight.couplingStatus());
 }
 function syncModeStatus(truck,transforming){
-  setText(statusText,transforming?'机械变形中':truck?'牵引车形态':modes[state.action]);
-  setText(modeBadge,transforming?'变形中':truck?'卡车':'机器人');
+  const view=formatModeStatus({truck,transforming,action:state.action,phaseLabel:state.phaseLabel,
+    attached:freight.attached,follow:state.follow,paused,transformTarget:state.transformTarget});
+  setText(statusText,view.status);
+  setText(modeBadge,view.badge);
   renderer.domElement.setAttribute('aria-label','可交互三维模型，当前'+statusText.textContent);
-  setText(subtitle,transforming?(state.phaseLabel||'准备承重交接'):truck?(freight.attached?'SEMI  /  DRY VAN':'6 × 4  /  TRACTOR'):'INTERACTIVE 3D');
+  setText(subtitle,view.subtitle);
   shiftTrack.hidden=!transforming;
   actionButtons.forEach(button=>setPressed(button,!truck&&!transforming && button.dataset.action===state.action));
   setPressed(transformButton,state.transformTarget===1);
-  setText(transformLabel,state.transformTarget===1?'变回机器人':'变形 · 卡车');
-  setText(followButton,state.follow?'跟随：开':'跟随：关');setPressed(followButton,state.follow);
-  setText(detailLabel,truck?'驾驶室':'头部');
-  setText(spaceHint,truck?'制动':'出拳');setText(modeHint,truck?'L 车灯 · H 双闪 · V 雨刷':'行走/奔跑持续前进 · 方向键接管');
+  setText(transformLabel,view.transformLabel);
+  setText(followButton,view.followLabel);setPressed(followButton,state.follow);
+  setText(detailLabel,view.detailLabel);
+  setText(spaceHint,view.spaceHint);setText(modeHint,view.modeHint);
   if(roadPanel.hidden===truck){if(!truck&&roadPanel.contains(document.activeElement))transformButton.focus();roadPanel.hidden=!truck;}
   actionButtons.forEach(button=>{
-    const locked=freight.attached;
-    button.disabled=locked||truck||transforming;
-    button.title=locked?'货厢已锁定，请停车摘厢后变形':'';
+    button.disabled=view.actionsDisabled;
+    button.title=view.lockTitle;
   });
   transformButton.disabled=freight.attached;
-  transformButton.title=freight.attached?'货厢已锁定，请停车摘厢后变形':'';
-  setText(actionNote,freight.attached?'货厢已挂接：请停车摘厢后再操作机器人或变形':'');
-  setText(pauseButton,paused?'继续':'暂停');setPressed(pauseButton,paused);
+  transformButton.title=view.lockTitle;
+  setText(actionNote,view.actionNote);
+  setText(pauseButton,view.pauseLabel);setPressed(pauseButton,paused);
 }
 function couplingBlocked(coupling){
   return couplingBlockReason({jobUnobserved:experience.inspect().mode==='job' && !canObserve(),velocity:motion.road.velocity,doorsBusy:freight.doorsBusy,lowering:freight.lowering,snapping:freight.snapping,attached:freight.attached,aligned:coupling.aligned});
