@@ -206,6 +206,7 @@ three-home/
 │   ├── mode-status.js      形态状态与锁定提示文案
 │   ├── yard-note.js        场区摘挂提示文案
 │   ├── experience-view.js  引导／作业面板显隐与标题决策
+│   ├── key-route.js        键盘按键路由决策
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
