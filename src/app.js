@@ -25,6 +25,7 @@ import { couplingBlockReason,formatCouplingHint,gearLabel } from './coupling-sta
 import { resolveInput } from './input-state.js';
 import { formatModeStatus } from './mode-status.js';
 import { formatYardNote } from './yard-note.js';
+import { experienceViewState } from './experience-view.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -178,27 +179,23 @@ function syncDeliveryRecord(record){
   recordDownload.href=built.href;
 }
 function syncExperience(){
-  const {mode,phase}=experience.inspect(),tour=mode==='tour',job=mode==='job',complete=phase==='complete';
+  const {mode,phase}=experience.inspect();
+  const view=experienceViewState({mode,phase,tourPreferenceValue:tourPreference.value,yardDemo,
+    collision:experience.collision,copy:(mode==='job'?jobCopy:tourCopy)[phase]});
+  const {tour,job,complete}=view;
   if(tour&&complete&&!tourSaved){saveTourPreference('complete');tourSaved=true;}
-  const key=`${mode}:${phase}:${tourPreference.value}`;
-  if(key===experienceView)return;
+  if(view.key===experienceView)return;
   const focus=document.activeElement;
   if(!job&&(jobActions.contains(focus)||recordPanel.contains(focus)))jobButton.focus({preventScroll:true});
   else if(!tour&&tourActions.contains(focus)||tour&&complete&&focus===tourSkipButton)tourButton.focus({preventScroll:true});
   syncDeliveryRecord(experience.deliveryRecord);showAttempts();
-  experienceView=key;experiencePanel.dataset.mode=mode;experiencePanel.dataset.phase=phase;
-  experienceBody.hidden=mode==='free';tourButton.setAttribute('aria-expanded',String(tour));jobButton.setAttribute('aria-expanded',String(job));
-  tourButton.disabled=job;tourButton.title=job?'退出并重置后可重新开始引导':'';
-  tourActions.hidden=!tour;jobActions.hidden=!job;tourSkipButton.hidden=complete;tourDoneButton.hidden=!complete;
-  pickupButton.hidden=job&&!['transform','pickup','recover'].includes(phase);jobReadout.hidden=!job||complete||phase==='obstructed';
-  experienceInvite.hidden=Boolean(tourPreference.value)||job;
-  const copy=(job?jobCopy:tourCopy)[phase];
-  if(copy){
-    const title=yardDemo&&job?copy[0].replace(/^\d+ \/ \d+ · /,''):copy[0];
-    const hit=experience.collision;
-    const instruction=hit ? collisionSummary(hit)+'。'+(hit.part==='trailer'?'重试时给弯内的货厢留出余量。':'重试时让车头绕开防撞柱。') : copy[1];
-    setText(experienceStep,title);setText(experienceInstruction,instruction);
-  }
+  experienceView=view.key;experiencePanel.dataset.mode=mode;experiencePanel.dataset.phase=phase;
+  experienceBody.hidden=view.bodyHidden;tourButton.setAttribute('aria-expanded',String(view.tourExpanded));jobButton.setAttribute('aria-expanded',String(view.jobExpanded));
+  tourButton.disabled=view.tourDisabled;tourButton.title=view.tourTitle;
+  tourActions.hidden=view.tourActionsHidden;jobActions.hidden=view.jobActionsHidden;tourSkipButton.hidden=view.skipHidden;tourDoneButton.hidden=view.doneHidden;
+  pickupButton.hidden=view.pickupHidden;jobReadout.hidden=view.readoutHidden;
+  experienceInvite.hidden=view.inviteHidden;
+  if(view.title!==null){setText(experienceStep,view.title);setText(experienceInstruction,view.instruction);}
 }
 function syncJobReadout(snapshot){
   if(experience.inspect().mode!=='job'||experience.deliveryRecord)return;
