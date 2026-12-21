@@ -204,6 +204,7 @@ three-home/
 │   ├── coupling-status.js  摘挂阻挡原因与对准提示文案
 │   ├── input-state.js      键盘／触控输入合成
 │   ├── mode-status.js      形态状态与锁定提示文案
+│   ├── yard-note.js        场区摘挂提示文案
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
