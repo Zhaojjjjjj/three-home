@@ -29,6 +29,7 @@ import { experienceViewState } from './experience-view.js';
 import { routeKey } from './key-route.js';
 import { viewDirections,pickupDirection,cabDirection,cargoDirection } from './camera-presets.js';
 import { statusGate } from './status-gate.js';
+import { roadControlsState } from './road-controls.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -337,18 +338,16 @@ function syncRoadStatus(coupling){
   const drive=motion.road;
   setText(gear,gearLabel(drive));
   roadButtons.forEach(button=>setPressed(button,equipment.switches[button.dataset.road]));
-  setText(freightButton,freight.attached?'摘下货厢':'挂接货厢');
-  setPressed(freightButton,freight.attached);
-  const moving=Math.abs(drive.velocity)>.015;
   const reason=couplingBlocked(coupling);
-  const disabled=Boolean(reason);
-  if(freightButton.disabled!==disabled)freightButton.disabled=disabled;
+  const controls=roadControlsState({attached:freight.attached,velocity:drive.velocity,lowering:freight.lowering,open:freight.open,reason});
+  setText(freightButton,controls.freightLabel);
+  setPressed(freightButton,freight.attached);
+  if(freightButton.disabled!==controls.freightDisabled)freightButton.disabled=controls.freightDisabled;
   const couplingHint=formatCouplingHint(coupling,freight.attached);
-  const title=reason || '在牵引座挂接或摘下独立货厢';
-  if(freightButton.title!==title)freightButton.title=title;
-  if(doorsButton.hidden===freight.attached)doorsButton.hidden=!freight.attached;
-  if(doorsButton.disabled!==(moving||freight.lowering))doorsButton.disabled=moving||freight.lowering;
-  setText(doorsButton,freight.open?'关厢门':'开厢门');setPressed(doorsButton,freight.open);
+  if(freightButton.title!==controls.freightTitle)freightButton.title=controls.freightTitle;
+  if(doorsButton.hidden!==controls.doorsHidden)doorsButton.hidden=controls.doorsHidden;
+  if(doorsButton.disabled!==controls.doorsDisabled)doorsButton.disabled=controls.doorsDisabled;
+  setText(doorsButton,controls.doorsLabel);setPressed(doorsButton,freight.open);
   const note=formatYardNote({snapping:coupling.snapping,attached:freight.attached,current:yardNote.textContent,
     jobMode:experience.inspect().mode==='job',paused,reason,couplingHint,aligned:coupling.aligned});
   if(note!==null)setText(yardNote,note);
