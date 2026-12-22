@@ -30,6 +30,7 @@ import { routeKey } from './key-route.js';
 import { viewDirections,pickupDirection,cabDirection,cargoDirection } from './camera-presets.js';
 import { statusGate } from './status-gate.js';
 import { roadControlsState } from './road-controls.js';
+import { liftWeight as transitionLiftWeight,cameraTweenProgress } from './transition-math.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -83,7 +84,7 @@ function wake(){
   if(!inFrame && frameHandle===null && !document.hidden){lastTime=performance.now();frameHandle=requestAnimationFrame(frame);}
 }
 function liftWeight(t){
-  return THREE.MathUtils.smoothstep(t,0,liftProgress)*(1-THREE.MathUtils.smoothstep(t,liftProgress,1));
+  return transitionLiftWeight(t,liftProgress);
 }
 function focus(){
   const center=robotCenter.clone().lerp(truckCenter,state.transform).addScaledVector(foldingOffset,liftWeight(state.transform)).applyAxisAngle(unitY,root.rotation.y).add(root.position);
@@ -485,7 +486,7 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   }
   if(cameraTween){
     changed=true;
-    cameraTween.time+=cameraDt;const t=Math.min(1,cameraTween.time/.65),e=1-Math.pow(1-t,4);
+    cameraTween.time+=cameraDt;const {t,e}=cameraTweenProgress(cameraTween.time);
     camera.position.lerpVectors(cameraTween.fromPosition,cameraTween.toPosition,e);controls.target.lerpVectors(cameraTween.fromTarget,cameraTween.toTarget,e);
     if(t===1)cameraTween=null;
   }
