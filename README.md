@@ -209,6 +209,7 @@ three-home/
 │   ├── key-route.js        键盘按键路由决策
 │   ├── camera-presets.js   相机预设方向表
 │   ├── status-gate.js      状态变化键与检查面板显隐决策
+│   ├── road-controls.js    摘挂／厢门按钮状态决策
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
