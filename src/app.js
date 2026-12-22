@@ -31,6 +31,7 @@ import { viewDirections,pickupDirection,cabDirection,cargoDirection } from './ca
 import { statusGate } from './status-gate.js';
 import { roadControlsState } from './road-controls.js';
 import { liftWeight as transitionLiftWeight,cameraTweenProgress } from './transition-math.js';
+import { frameActivity } from './frame-activity.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -517,11 +518,12 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   if(freight.introduced)subjectBounds.union(freight.bounds());
   hangar.update(camera,subjectBounds);
   workshop.update(camera,subjectBounds);
-  const motionActive=motion.active ?? (state.transformTarget!==state.transform || state.action!=='idle' || state.mode==='robot'&&!state.reducedMotion);
-  const nowActive=experience.needsTick || freight.active===true || cameraTween!==null || interacting || Object.values(input).some(Boolean) || Math.abs(motion.road.velocity)>.001 || Math.abs(motion.road.steer)>.002 || onRoad()&&equipment.active || motionActive;
-  const active=nowActive||damping||changed;
-  if(force||changed||dirty||active)renderScene();
-  return paused?cameraTween!==null||interacting||damping:active;
+  const {shouldRender,keepGoing}=frameActivity({motionActive:motion.active,transformTarget:state.transformTarget,transform:state.transform,
+    action:state.action,mode:state.mode,reducedMotion:state.reducedMotion,needsTick:experience.needsTick,freightActive:freight.active,
+    tweening:cameraTween!==null,interacting,inputActive:Object.values(input).some(Boolean),velocity:motion.road.velocity,
+    steer:motion.road.steer,onRoad:onRoad(),equipmentActive:equipment.active,damping,changed,force,dirty,paused});
+  if(shouldRender)renderScene();
+  return keepGoing;
 }
 function advance(dt,commands,force=false,productionFrame=false){
   const count=Math.max(1,Math.ceil(dt/(1/30)-1e-6)),stepDt=dt/count;
