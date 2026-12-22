@@ -32,6 +32,7 @@ import { statusGate } from './status-gate.js';
 import { roadControlsState } from './road-controls.js';
 import { liftWeight as transitionLiftWeight,cameraTweenProgress } from './transition-math.js';
 import { frameActivity } from './frame-activity.js';
+import { advancePlan,frameDelta,shouldScheduleNext } from './frame-schedule.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -526,7 +527,7 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   return keepGoing;
 }
 function advance(dt,commands,force=false,productionFrame=false){
-  const count=Math.max(1,Math.ceil(dt/(1/30)-1e-6)),stepDt=dt/count;
+  const {count,stepDt}=advancePlan(dt);
   for(let n=0;n<count;n++){
     if(freight.driveLocked)handoffActionDrive();
     const blocked=experience.inspect().phase==='obstructed';
@@ -551,7 +552,7 @@ const benchmarkMode=!yardDemo && new URLSearchParams(location.search).get('bench
 let benchmarkFrame=null;
 function frame(now){
   frameHandle=null;inFrame=true;
-  const dt=THREE.MathUtils.clamp((now-lastTime)/1000,0,.20);lastTime=now;
+  const dt=frameDelta(now,lastTime);lastTime=now;
   let active=false,settling=false;
   if(!document.hidden && !paused){updateInput();active=advance(dt,input,false,true);}
   else if(!document.hidden && paused)settling=draw(0,false,dt);
@@ -567,7 +568,7 @@ function frame(now){
   }
   benchmarkFrame?.(now);
   inFrame=false;
-  if(!document.hidden && (!paused&&active||paused&&settling))frameHandle=requestAnimationFrame(frame);
+  if(shouldScheduleNext({hidden:document.hidden,paused,active,settling}))frameHandle=requestAnimationFrame(frame);
 }
 window.viewer={THREE,scene,root,rig,robot:rig,truck:{group:rig.group,wheels:rig.wheels},freight,motion,state,camera,controls,renderer,materials:M,viewPreset,
   get renderStats(){return {...renderStats};},

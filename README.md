@@ -212,6 +212,7 @@ three-home/
 │   ├── road-controls.js    摘挂／厢门按钮状态决策
 │   ├── transition-math.js  变形抬升权重与相机补间缓动
 │   ├── frame-activity.js   帧活跃／渲染／续帧决策
+│   ├── frame-schedule.js   固定步长细分与帧调度
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
