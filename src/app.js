@@ -28,6 +28,7 @@ import { formatYardNote } from './yard-note.js';
 import { experienceViewState } from './experience-view.js';
 import { routeKey } from './key-route.js';
 import { viewDirections,pickupDirection,cabDirection,cargoDirection } from './camera-presets.js';
+import { statusGate } from './status-gate.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -293,13 +294,12 @@ function updateInput(){
 function resetInput(){actionForward=false;keys.clear();clearMovePad();}
 let lastStatus;
 function syncStatus(coupling){
-  const transforming=state.transform>0&&state.transform<1||state.transformTarget!==state.transform;
   const truck=onRoad();
+  const {transforming,canInspect,key:status}=statusGate({truck,transform:state.transform,transformTarget:state.transformTarget,
+    action:state.action,phaseLabel:state.phaseLabel,attached:freight.attached,follow:state.follow,paused,
+    mode:experience.inspect().mode,introduced:freight.introduced,velocity:motion.road.velocity,actionVelocity:state.velocity});
   if(transforming)shiftTrack.firstElementChild.style.transform=`scaleX(${state.transform})`;
-  const canInspect=experience.inspect().mode==='free' && !freight.introduced && !transforming &&
-    (truck?Math.abs(motion.road.velocity)<.015:state.action==='idle' && Math.abs(state.velocity||0)<.005);
   if(!inspectionPanel.open && inspectionPanel.hidden===canInspect)inspectionPanel.hidden=!canInspect;
-  const status=[truck,transforming,state.action,state.transformTarget,state.phaseLabel,freight.attached,state.follow,paused].join('|');
   if(status!==lastStatus){
     lastStatus=status;
     syncModeStatus(truck,transforming);
