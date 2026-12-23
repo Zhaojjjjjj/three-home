@@ -217,6 +217,7 @@ three-home/
 │   ├── view-distance.js    头部／货厢视角距离与车队取景决策
 │   ├── key-guard.js        键盘事件忽略守卫决策
 │   ├── contact-shadow.js   牵引车接触影不透明度与拉伸
+│   ├── experience-focus.js 体验面板焦点迁移决策
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
