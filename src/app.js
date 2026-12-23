@@ -34,6 +34,7 @@ import { liftWeight as transitionLiftWeight,cameraTweenProgress } from './transi
 import { frameActivity } from './frame-activity.js';
 import { advancePlan,frameDelta,shouldScheduleNext } from './frame-schedule.js';
 import { buildExperienceSnapshot } from './experience-snapshot.js';
+import { headViewDistance,cargoViewDistance,useConvoyFrame } from './view-distance.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -249,14 +250,14 @@ function viewPreset(view='overall',immediate=false,worldAligned=false){
   tiltChange=Math.asin(truckDirection.y)-Math.asin(direction.y);
   let target=focus(),distance=robotFit+distanceChange*state.transform+foldingDistance*liftWeight(state.transform);
   direction.lerp(truckDirection,state.transform).normalize();
-  if(view==='head' && state.transform===0){target=rig.joints.head.localToWorld(new THREE.Vector3(0,.19,.03));distance=Math.max(1.45,1.09/camera.aspect);}
-  if(view==='head' && state.transform===1){target=rig.mechanisms.chests[0].g.getWorldPosition(new THREE.Vector3()).lerp(rig.mechanisms.chests[1].g.getWorldPosition(new THREE.Vector3()),.5);distance=Math.max(2.85,2.48/camera.aspect);direction.set(...cabDirection).normalize();}
+  if(view==='head' && state.transform===0){target=rig.joints.head.localToWorld(new THREE.Vector3(0,.19,.03));distance=headViewDistance(state.transform,camera.aspect);}
+  if(view==='head' && state.transform===1){target=rig.mechanisms.chests[0].g.getWorldPosition(new THREE.Vector3()).lerp(rig.mechanisms.chests[1].g.getWorldPosition(new THREE.Vector3()),.5);distance=headViewDistance(state.transform,camera.aspect);direction.set(...cabDirection).normalize();}
   if(!worldAligned)direction.applyAxisAngle(unitY,root.rotation.y);
   if(freight.attached && view==='cargo'){
     target=freight.group.localToWorld(new THREE.Vector3(0,1.25,-5.16));
     direction.set(...cargoDirection).normalize().applyAxisAngle(unitY,freight.group.rotation.y);
-    distance=Math.max(4.35,3.80/camera.aspect);
-  }else if((freight.attached || freight.introduced && onRoad() && experience.inspect().mode==='job') && view!=='head'){
+    distance=cargoViewDistance(camera.aspect);
+  }else if(useConvoyFrame({attached:freight.attached,introduced:freight.introduced,onRoad:onRoad(),jobMode:experience.inspect().mode==='job',view})){
     root.updateMatrixWorld(true);
     const convoy=freight.bounds().clone().union(truckBounds.clone().applyMatrix4(root.matrixWorld));
     target=convoy.getCenter(new THREE.Vector3());distance=fitDistance(convoy,direction);
