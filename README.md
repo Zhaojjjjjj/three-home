@@ -215,6 +215,7 @@ three-home/
 │   ├── frame-schedule.js   固定步长细分与帧调度
 │   ├── experience-snapshot.js 体验快照整形（位姿与作业耦合字段）
 │   ├── view-distance.js    头部／货厢视角距离与车队取景决策
+│   ├── key-guard.js        键盘事件忽略守卫决策
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定

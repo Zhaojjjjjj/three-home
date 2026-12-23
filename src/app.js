@@ -35,6 +35,7 @@ import { frameActivity } from './frame-activity.js';
 import { advancePlan,frameDelta,shouldScheduleNext } from './frame-schedule.js';
 import { buildExperienceSnapshot } from './experience-snapshot.js';
 import { headViewDistance,cargoViewDistance,useConvoyFrame } from './view-distance.js';
+import { shouldIgnoreKeydown } from './key-guard.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -412,10 +413,10 @@ followButton.addEventListener('click',()=>{
 });
 speed.addEventListener('input',()=>{state.speed=Number(speed.value);document.querySelector('#speedVal').textContent=state.speed.toFixed(1)+'×';wake();});
 addEventListener('keydown',e=>{
-  if(e.defaultPrevented || inspection.active || e.metaKey||e.ctrlKey||e.altKey)return;
   const target=e.target;
-  if(target.isContentEditable || target.closest?.('input,textarea,select,video,summary'))return;
-  if(e.code==='Space' && target.closest?.('button,a[href]'))return;
+  if(shouldIgnoreKeydown({defaultPrevented:e.defaultPrevented,inspectionActive:inspection.active,metaKey:e.metaKey,ctrlKey:e.ctrlKey,altKey:e.altKey,
+    isContentEditable:target.isContentEditable,inFormControl:Boolean(target.closest?.('input,textarea,select,video,summary')),
+    code:e.code,spaceOnControl:Boolean(target.closest?.('button,a[href]'))}))return;
   const route=routeKey({code:e.code,repeat:e.repeat,onRoad:onRoad(),transform:state.transform});
   if(route.preventDefault)e.preventDefault();
   if(route.type==='accessory')toggleRoad(route.name);
