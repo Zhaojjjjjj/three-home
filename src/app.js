@@ -37,6 +37,7 @@ import { buildExperienceSnapshot } from './experience-snapshot.js';
 import { headViewDistance,cargoViewDistance,useConvoyFrame } from './view-distance.js';
 import { shouldIgnoreKeydown } from './key-guard.js';
 import { contactShadowState } from './contact-shadow.js';
+import { experienceFocusTarget } from './experience-focus.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -197,8 +198,10 @@ function syncExperience(){
   if(tour&&complete&&!tourSaved){saveTourPreference('complete');tourSaved=true;}
   if(view.key===experienceView)return;
   const focus=document.activeElement;
-  if(!job&&(jobActions.contains(focus)||recordPanel.contains(focus)))jobButton.focus({preventScroll:true});
-  else if(!tour&&tourActions.contains(focus)||tour&&complete&&focus===tourSkipButton)tourButton.focus({preventScroll:true});
+  const focusTarget=experienceFocusTarget({job,tour,complete,focusInJobActions:jobActions.contains(focus),
+    focusInRecordPanel:recordPanel.contains(focus),focusInTourActions:tourActions.contains(focus),focusIsSkip:focus===tourSkipButton});
+  if(focusTarget==='job')jobButton.focus({preventScroll:true});
+  else if(focusTarget==='tour')tourButton.focus({preventScroll:true});
   syncDeliveryRecord(experience.deliveryRecord);showAttempts();
   experienceView=view.key;experiencePanel.dataset.mode=mode;experiencePanel.dataset.phase=phase;
   experienceBody.hidden=view.bodyHidden;tourButton.setAttribute('aria-expanded',String(view.tourExpanded));jobButton.setAttribute('aria-expanded',String(view.jobExpanded));
