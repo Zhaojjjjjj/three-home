@@ -33,6 +33,7 @@ import { roadControlsState } from './road-controls.js';
 import { liftWeight as transitionLiftWeight,cameraTweenProgress } from './transition-math.js';
 import { frameActivity } from './frame-activity.js';
 import { advancePlan,frameDelta,shouldScheduleNext } from './frame-schedule.js';
+import { buildExperienceSnapshot } from './experience-snapshot.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -127,13 +128,13 @@ function obstacleContact(){
   return rear ? {obstacle:rear,contactPart:'trailer'} : null;
 }
 function experienceSnapshot(eligible=false,coupling){
-  const snapshot={transform:state.transform,transformTarget:state.transformTarget,x:root.position.x,z:root.position.z,
+  const base={transform:state.transform,transformTarget:state.transformTarget,x:root.position.x,z:root.position.z,
     yaw:root.rotation.y,velocity:motion.road.velocity,observation,eligible};
-  if(experience.inspect().mode!=='job')return snapshot;
+  if(experience.inspect().mode!=='job')return buildExperienceSnapshot(base,null);
   coupling??=freight.couplingStatus();rig.mechanisms.hitch.getWorldPosition(hitchPosition);
-  return {...snapshot,obstacle:'',...obstacleContact(),introduced:freight.introduced,attached:freight.attached,lowering:freight.lowering,
+  return buildExperienceSnapshot(base,{obstacleContact:obstacleContact(),introduced:freight.introduced,attached:freight.attached,lowering:freight.lowering,
     doorsBusy:freight.doorsBusy,pinX:freight.group.position.x,pinZ:freight.group.position.z,pinYaw:freight.group.rotation.y,
-    hitchX:hitchPosition.x,hitchZ:hitchPosition.z,distance:coupling.distance,yawError:coupling.yawError,aligned:coupling.aligned};
+    hitchX:hitchPosition.x,hitchZ:hitchPosition.z,distance:coupling.distance,yawError:coupling.yawError,aligned:coupling.aligned});
 }
 function cameraPose(){return [...camera.position.toArray(),...controls.target.toArray()];}
 const cameraChanged=(before,after=cameraPose())=>poseChanged(before,after);
