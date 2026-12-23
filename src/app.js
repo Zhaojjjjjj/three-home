@@ -36,6 +36,7 @@ import { advancePlan,frameDelta,shouldScheduleNext } from './frame-schedule.js';
 import { buildExperienceSnapshot } from './experience-snapshot.js';
 import { headViewDistance,cargoViewDistance,useConvoyFrame } from './view-distance.js';
 import { shouldIgnoreKeydown } from './key-guard.js';
+import { contactShadowState } from './contact-shadow.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -502,10 +503,11 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   key.position.copy(key.target.position).add(keyOffset);
   const tractorFloor=truckCenter.clone().applyAxisAngle(unitY,root.rotation.y).add(root.position);
   bootContacts.update(state.transform);
-  contact.material.opacity=.48+.52*THREE.MathUtils.smoothstep(state.transform,0,.68);
+  const contactShadow=contactShadowState(state.transform);
+  contact.material.opacity=contactShadow.opacity;
   contact.position.x=THREE.MathUtils.lerp(currentFocus.x,tractorFloor.x,state.transform);
   contact.position.z=THREE.MathUtils.lerp(currentFocus.z,tractorFloor.z,state.transform);
-  contact.rotation.set(-Math.PI/2,0,-root.rotation.y);contact.scale.set(1,1+state.transform*1.2,1);
+  contact.rotation.set(-Math.PI/2,0,-root.rotation.y);contact.scale.set(1,contactShadow.scaleY,1);
   vanContact.visible=freight.introduced;if(vanCenter){vanContact.position.set(vanCenter.x,.002,vanCenter.z);vanContact.rotation.set(-Math.PI/2,0,-freight.group.rotation.y);}
   const coupling=onRoad()?freight.couplingStatus():undefined;
   syncStatus(coupling);
