@@ -40,6 +40,7 @@ import { contactShadowState } from './contact-shadow.js';
 import { experienceFocusTarget } from './experience-focus.js';
 import { advanceCommand,updateExperienceMidAdvance } from './advance-command.js';
 import { actionDriveEnabled,actionResetsHeadView } from './action-drive.js';
+import { doorsToggleAllowed,doorsNote,doorsView } from './doors-guard.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -386,9 +387,9 @@ function toggleFreight(){
 }
 freightButton.addEventListener('click',toggleFreight);
 doorsButton.addEventListener('click',()=>{
-  if(!onRoad() || !freight.attached || Math.abs(motion.road.velocity)>.015)return;
-  freight.open=!freight.open;setText(yardNote,freight.open?'厢门开启 · 驻车制动':'厢门关闭后解除制动');
-  viewPreset(freight.open?'cargo':'overall');syncStatus();dirty=true;shadowTracker.markDirty();wake();
+  if(!doorsToggleAllowed({onRoad:onRoad(),attached:freight.attached,velocity:motion.road.velocity}))return;
+  freight.open=!freight.open;setText(yardNote,doorsNote(freight.open));
+  viewPreset(doorsView(freight.open));syncStatus();dirty=true;shadowTracker.markDirty();wake();
 });
 function chooseAction(name,drive){
   if(!freeTractor())return;
