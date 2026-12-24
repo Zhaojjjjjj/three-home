@@ -41,6 +41,7 @@ import { experienceFocusTarget } from './experience-focus.js';
 import { advanceCommand,updateExperienceMidAdvance } from './advance-command.js';
 import { actionDriveEnabled,actionResetsHeadView } from './action-drive.js';
 import { doorsToggleAllowed,doorsNote,doorsView } from './doors-guard.js';
+import { presetFraming } from './preset-framing.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -251,12 +252,12 @@ function viewPreset(view='overall',immediate=false,worldAligned=false){
   const direction=new THREE.Vector3(...preset.robot).normalize();
   const truckDirection=new THREE.Vector3(...preset.truck).normalize();
   const robotFit=fitDistance(robotBounds,direction),truckFit=fitDistance(truckBounds,truckDirection);
-  distanceChange=truckFit-robotFit;
   const liftDirection=direction.clone().lerp(truckDirection,liftProgress).normalize();
-  foldingDistance=Math.max(0,fitDistance(foldingBounds,liftDirection)-(robotFit+distanceChange*liftProgress));
-  azimuthChange=Math.atan2(truckDirection.x,truckDirection.z)-Math.atan2(direction.x,direction.z);
-  tiltChange=Math.asin(truckDirection.y)-Math.asin(direction.y);
-  let target=focus(),distance=robotFit+distanceChange*state.transform+foldingDistance*liftWeight(state.transform);
+  const framing=presetFraming({robotFit,truckFit,foldingFit:fitDistance(foldingBounds,liftDirection),liftProgress,
+    transform:state.transform,liftWeight:liftWeight(state.transform),direction,truckDirection});
+  distanceChange=framing.distanceChange;foldingDistance=framing.foldingDistance;
+  azimuthChange=framing.azimuthChange;tiltChange=framing.tiltChange;
+  let target=focus(),distance=framing.distance;
   direction.lerp(truckDirection,state.transform).normalize();
   if(view==='head' && state.transform===0){target=rig.joints.head.localToWorld(new THREE.Vector3(0,.19,.03));distance=headViewDistance(state.transform,camera.aspect);}
   if(view==='head' && state.transform===1){target=rig.mechanisms.chests[0].g.getWorldPosition(new THREE.Vector3()).lerp(rig.mechanisms.chests[1].g.getWorldPosition(new THREE.Vector3()),.5);distance=headViewDistance(state.transform,camera.aspect);direction.set(...cabDirection).normalize();}
