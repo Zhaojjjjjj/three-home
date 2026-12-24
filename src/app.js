@@ -38,6 +38,7 @@ import { headViewDistance,cargoViewDistance,useConvoyFrame } from './view-distan
 import { shouldIgnoreKeydown } from './key-guard.js';
 import { contactShadowState } from './contact-shadow.js';
 import { experienceFocusTarget } from './experience-focus.js';
+import { advanceCommand,updateExperienceMidAdvance } from './advance-command.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -539,9 +540,9 @@ function advance(dt,commands,force=false,productionFrame=false){
   for(let n=0;n<count;n++){
     if(freight.driveLocked)handoffActionDrive();
     const blocked=experience.inspect().phase==='obstructed';
-    motion.update(stepDt,blocked?{blocked:true}:freight.driveLocked?{brake:true}:commands,false);
+    motion.update(stepDt,advanceCommand({blocked,driveLocked:freight.driveLocked,commands}),false);
     updateEquipment(stepDt);
-    if(n+1<count && experience.inspect().mode==='job'){
+    if(updateExperienceMidAdvance({index:n,count,mode:experience.inspect().mode})){
       experience.update(stepDt,experienceSnapshot(productionFrame&&canObserve()));
     }
   }
