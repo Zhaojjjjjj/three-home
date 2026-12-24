@@ -42,6 +42,7 @@ import { advanceCommand,updateExperienceMidAdvance } from './advance-command.js'
 import { actionDriveEnabled,actionResetsHeadView } from './action-drive.js';
 import { doorsToggleAllowed,doorsNote,doorsView } from './doors-guard.js';
 import { presetFraming } from './preset-framing.js';
+import { drawPoseChanged,sideHeadingFollow,transformFramingActive,framingDistance } from './draw-framing.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -482,15 +483,15 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   const aim=cameraTween?.toTarget ?? controls.target;
   const progress=state.transform-lastTransform;
   const liftDelta=liftWeight(state.transform)-liftWeight(lastTransform);
-  if(Math.abs(progress)>1e-8||currentFocus.distanceTo(lastFocus)>1e-7)changed=true;
+  if(drawPoseChanged({progress,focusDistance:currentFocus.distanceTo(lastFocus)}))changed=true;
   const delta=state.follow?currentFocus.clone().sub(lastFocus):truckCenter.clone().sub(robotCenter).multiplyScalar(progress).addScaledVector(foldingOffset,liftDelta).applyAxisAngle(unitY,root.rotation.y);
   eye.add(delta);aim.add(delta);
-  if(autoFrame && state.follow && state.view==='side' && root.rotation.y!==lastHeading){
+  if(sideHeadingFollow({autoFrame,follow:state.follow,view:state.view,headingChanged:root.rotation.y!==lastHeading})){
     eye.sub(aim).applyAxisAngle(unitY,root.rotation.y-lastHeading).add(aim);
     changed=true;
   }
-  if(progress!==0 && autoFrame && state.view!=='head'){
-    const offset=eye.clone().sub(aim),nextDistance=Math.max(controls.minDistance,offset.length()+distanceChange*progress+foldingDistance*liftDelta);
+  if(transformFramingActive({progress,autoFrame,view:state.view})){
+    const offset=eye.clone().sub(aim),nextDistance=framingDistance({minDistance:controls.minDistance,length:offset.length(),distanceChange,progress,foldingDistance,liftDelta});
     if(state.view==='overall'){
       offset.applyAxisAngle(unitY,azimuthChange*progress);
       const pitchAxis=unitY.clone().cross(offset).normalize();offset.applyAxisAngle(pitchAxis,-tiltChange*progress);
