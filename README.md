@@ -219,6 +219,7 @@ three-home/
 │   ├── contact-shadow.js   牵引车接触影不透明度与拉伸
 │   ├── experience-focus.js 体验面板焦点迁移决策
 │   ├── advance-command.js  推进子步指令选择与作业观察
+│   ├── action-drive.js     动作驱动前进与头部视角重置决策
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定

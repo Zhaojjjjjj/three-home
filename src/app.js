@@ -39,6 +39,7 @@ import { shouldIgnoreKeydown } from './key-guard.js';
 import { contactShadowState } from './contact-shadow.js';
 import { experienceFocusTarget } from './experience-focus.js';
 import { advanceCommand,updateExperienceMidAdvance } from './advance-command.js';
+import { actionDriveEnabled,actionResetsHeadView } from './action-drive.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -392,9 +393,9 @@ doorsButton.addEventListener('click',()=>{
 function chooseAction(name,drive){
   if(!freeTractor())return;
   motion.setAction(name);
-  actionForward=drive&&!paused&&!keys.size&&!held.size&&(name==='walk'||name==='run');
+  actionForward=actionDriveEnabled({drive,paused,keyCount:keys.size,heldCount:held.size,name});
   updateInput();
-  if(state.view==='head'&&state.transform>0)viewPreset('overall');syncStatus();wake();
+  if(actionResetsHeadView(state))viewPreset('overall');syncStatus();wake();
 }
 function action(name){chooseAction(name,true);}
 function programmaticAction(name){chooseAction(name,false);}
