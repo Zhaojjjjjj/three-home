@@ -222,6 +222,7 @@ three-home/
 │   ├── action-drive.js     动作驱动前进与头部视角重置决策
 │   ├── doors-guard.js      货厢门开关守卫与提示决策
 │   ├── preset-framing.js   视角预设取景距离与角度数学
+│   ├── draw-framing.js     绘制跟随与变形取景决策
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
