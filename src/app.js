@@ -43,6 +43,7 @@ import { actionDriveEnabled,actionResetsHeadView } from './action-drive.js';
 import { doorsToggleAllowed,doorsNote,doorsView } from './doors-guard.js';
 import { presetFraming } from './preset-framing.js';
 import { drawPoseChanged,sideHeadingFollow,transformFramingActive,framingDistance } from './draw-framing.js';
+import { obstacleProbeAllowed,selectObstacleContact } from './obstacle-contact.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -130,11 +131,11 @@ const tourPreference=createTourPreference(window,()=>{
 const saveTourPreference=status=>tourPreference.save(status);
 const tractorEnvelope={halfWidth:Math.max(-truckBounds.min.x,truckBounds.max.x),rear:truckBounds.min.z,front:truckBounds.max.z};
 function obstacleContact(){
-  if(!onRoad()||!jobRoute.obstacles.length)return null;
+  if(!obstacleProbeAllowed({onRoad:onRoad(),obstacleCount:jobRoute.obstacles.length}))return null;
   const front=touchedPost(jobRoute,{x:root.position.x,z:root.position.z,yaw:root.rotation.y},tractorEnvelope);
-  if(front)return {obstacle:front,contactPart:'tractor'};
+  if(front)return selectObstacleContact({front,rear:null});
   const rear=freight.attached && touchedPost(jobRoute,{x:freight.group.position.x,z:freight.group.position.z,yaw:freight.group.rotation.y},trailer);
-  return rear ? {obstacle:rear,contactPart:'trailer'} : null;
+  return selectObstacleContact({front:null,rear});
 }
 function experienceSnapshot(eligible=false,coupling){
   const base={transform:state.transform,transformTarget:state.transformTarget,x:root.position.x,z:root.position.z,
