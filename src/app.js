@@ -47,6 +47,7 @@ import { obstacleProbeAllowed,selectObstacleContact } from './obstacle-contact.j
 import { observationAllowed,presetObservationAction,shouldCountObservation } from './observation-count.js';
 import { isTransforming,subjectBoundsKind } from './subject-bounds.js';
 import { formatSpeedLabel } from './speed-label.js';
+import { couplingNote,viewOverallAfterCoupling,commitPickupNow,loweringFinished } from './coupling-note.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -386,9 +387,9 @@ function toggleFreight(){
   const after=experienceSnapshot(canObserve());
   experience.recordCoupling(before,after);
   // Commit an accepted pickup before a pause can discard its pending edge.
-  if(after.attached && !before.attached)experience.update(0,after);
-  setText(yardNote,freight.lowering?'正在放下货厢支腿':'牵引销锁定 · 支腿收起');
-  if(!freight.lowering)viewPreset('overall');syncStatus();dirty=true;shadowTracker.markDirty();wake();
+  if(commitPickupNow({afterAttached:after.attached,beforeAttached:before.attached}))experience.update(0,after);
+  setText(yardNote,couplingNote(freight.lowering));
+  if(viewOverallAfterCoupling(freight.lowering))viewPreset('overall');syncStatus();dirty=true;shadowTracker.markDirty();wake();
 }
 freightButton.addEventListener('click',toggleFreight);
 doorsButton.addEventListener('click',()=>{
@@ -475,7 +476,7 @@ function updateEquipment(dt){
   equipment.update(dt,state.transform===1,motion.road);
   const wasLowering=freight.lowering;
   freight.update(dt);
-  if(wasLowering && !freight.attached){setText(yardNote,'支腿落地 · 货厢留在原位');viewPreset('overall');}
+  if(loweringFinished({wasLowering,attached:freight.attached})){setText(yardNote,'支腿落地 · 货厢留在原位');viewPreset('overall');}
 }
 function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   const currentFocus=focus();
