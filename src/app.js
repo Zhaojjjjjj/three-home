@@ -45,6 +45,7 @@ import { presetFraming } from './preset-framing.js';
 import { drawPoseChanged,sideHeadingFollow,transformFramingActive,framingDistance } from './draw-framing.js';
 import { obstacleProbeAllowed,selectObstacleContact } from './obstacle-contact.js';
 import { observationAllowed,presetObservationAction,shouldCountObservation } from './observation-count.js';
+import { isTransforming,subjectBoundsKind } from './subject-bounds.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -527,8 +528,9 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   if(productionFrame)attempts.update(experience.inspect().phase,canObserve(),experience.collision);
   syncExperience();syncJobReadout(snapshot);
   root.updateWorldMatrix(true,false);
-  const transforming=state.transformTarget!==state.transform;
-  subjectBounds.copy(transforming?transitionBounds:state.transform===1?truckBounds:robotBounds)
+  const transforming=isTransforming(state);
+  const boundsKind=subjectBoundsKind({transforming,transform:state.transform});
+  subjectBounds.copy(boundsKind==='transition'?transitionBounds:boundsKind==='truck'?truckBounds:robotBounds)
     .applyMatrix4(root.matrixWorld);
   if(freight.introduced)subjectBounds.union(freight.bounds());
   hangar.update(camera,subjectBounds);
