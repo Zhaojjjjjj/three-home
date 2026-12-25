@@ -226,6 +226,7 @@ three-home/
 │   ├── obstacle-contact.js 障碍接触探测与部位选择决策
 │   ├── observation-count.js 观察计数许可与预设计数决策
 │   ├── subject-bounds.js   主体包围盒选择决策
+│   ├── speed-label.js      速度滑杆读数格式化
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定

@@ -46,6 +46,7 @@ import { drawPoseChanged,sideHeadingFollow,transformFramingActive,framingDistanc
 import { obstacleProbeAllowed,selectObstacleContact } from './obstacle-contact.js';
 import { observationAllowed,presetObservationAction,shouldCountObservation } from './observation-count.js';
 import { isTransforming,subjectBoundsKind } from './subject-bounds.js';
+import { formatSpeedLabel } from './speed-label.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -422,7 +423,7 @@ followButton.addEventListener('click',()=>{
   if(state.follow){const delta=focus().sub(controls.target);camera.position.add(delta);controls.target.add(delta);lastFocus.copy(focus());cameraTween=null;}
   syncStatus();wake();
 });
-speed.addEventListener('input',()=>{state.speed=Number(speed.value);document.querySelector('#speedVal').textContent=state.speed.toFixed(1)+'×';wake();});
+speed.addEventListener('input',()=>{state.speed=Number(speed.value);document.querySelector('#speedVal').textContent=formatSpeedLabel(state.speed);wake();});
 addEventListener('keydown',e=>{
   const target=e.target;
   if(shouldIgnoreKeydown({defaultPrevented:e.defaultPrevented,inspectionActive:inspection.active,metaKey:e.metaKey,ctrlKey:e.ctrlKey,altKey:e.altKey,
@@ -560,7 +561,7 @@ function reset(options={},restarting=false){
   inspection.close();if(!restarting)attempts.finish('退出');
   experience.reset();yard.hide();userView=null;orbitStart=null;syncExperience();
   freight.reset();setText(yardNote,'');motion.reset(options);equipment.reset();state.follow=options.follow??true;state.view=options.view||'overall';cameraTween=null;resetInput();dirty=true;shadowTracker.markDirty();
-  speed.value=String(state.speed);document.querySelector('#speedVal').textContent=state.speed.toFixed(1)+'×';
+  speed.value=String(state.speed);document.querySelector('#speedVal').textContent=formatSpeedLabel(state.speed);
   lastFocus.copy(focus());viewPreset(state.view,true);draw(0);return motion.inspect();
 }
 function seekTransform(progress){resetInput();if(progress===1||freeTractor())motion.seekTransform(progress);draw(0,true);return motion.inspect();}
