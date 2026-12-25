@@ -224,6 +224,7 @@ three-home/
 │   ├── preset-framing.js   视角预设取景距离与角度数学
 │   ├── draw-framing.js     绘制跟随与变形取景决策
 │   ├── obstacle-contact.js 障碍接触探测与部位选择决策
+│   ├── observation-count.js 观察计数许可与预设计数决策
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定

@@ -44,6 +44,7 @@ import { doorsToggleAllowed,doorsNote,doorsView } from './doors-guard.js';
 import { presetFraming } from './preset-framing.js';
 import { drawPoseChanged,sideHeadingFollow,transformFramingActive,framingDistance } from './draw-framing.js';
 import { obstacleProbeAllowed,selectObstacleContact } from './obstacle-contact.js';
+import { observationAllowed,presetObservationAction,shouldCountObservation } from './observation-count.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -148,13 +149,12 @@ function experienceSnapshot(eligible=false,coupling){
 }
 function cameraPose(){return [...camera.position.toArray(),...controls.target.toArray()];}
 const cameraChanged=(before,after=cameraPose())=>poseChanged(before,after);
-function canObserve(){return !paused&&!document.hidden&&experienceFocused;}
+function canObserve(){return observationAllowed({paused,hidden:document.hidden,focused:experienceFocused});}
 function userViewPreset(view){
   const before=cameraPose();viewPreset(view);
-  if(canObserve()){
-    if(cameraTween)userView=before;
-    else if(cameraChanged(before))observation++;
-  }
+  const presetAction=presetObservationAction({allowed:canObserve(),tweening:Boolean(cameraTween),changed:cameraChanged(before)});
+  if(presetAction==='defer')userView=before;
+  else if(presetAction==='count')observation++;
 }
 function orbitPose(){
   return [controls.getAzimuthalAngle(),controls.getPolarAngle(),camera.position.distanceTo(controls.target),
@@ -301,7 +301,7 @@ const resize=new ResizeObserver(()=>{
   }else wake();
 });resize.observe(stage);
 controls.addEventListener('start',()=>{userView=null;cameraTween=null;autoFrame=false;interacting=true;orbitStart=canObserve()?orbitPose():null;wake();});
-controls.addEventListener('end',()=>{if(orbitStart&&canObserve()&&cameraChanged(orbitStart,orbitPose()))observation++;orbitStart=null;interacting=false;wake();});
+controls.addEventListener('end',()=>{if(orbitStart&&shouldCountObservation({allowed:canObserve(),changed:cameraChanged(orbitStart,orbitPose())}))observation++;orbitStart=null;interacting=false;wake();});
 controls.addEventListener('change',wake);
 const input={forward:false,back:false,left:false,right:false,brake:false},keys=new Set(),held=new Set();
 let actionForward=false;
@@ -521,7 +521,7 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   const coupling=onRoad()?freight.couplingStatus():undefined;
   syncStatus(coupling);
   const damping=controls.update();
-  if(!cameraTween&&userView){if(canObserve()&&cameraChanged(userView))observation++;userView=null;}
+  if(!cameraTween&&userView){if(shouldCountObservation({allowed:canObserve(),changed:cameraChanged(userView)}))observation++;userView=null;}
   const snapshot=experienceSnapshot(productionFrame&&canObserve(),coupling);
   experience.update(dt,snapshot);
   if(productionFrame)attempts.update(experience.inspect().phase,canObserve(),experience.collision);
