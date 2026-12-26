@@ -48,6 +48,7 @@ import { observationAllowed,presetObservationAction,shouldCountObservation } fro
 import { isTransforming,subjectBoundsKind } from './subject-bounds.js';
 import { formatSpeedLabel } from './speed-label.js';
 import { couplingNote,viewOverallAfterCoupling,commitPickupNow,loweringFinished } from './coupling-note.js';
+import { nextTransformTarget,resetHeadViewOnTransform } from './transform-target.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -409,13 +410,13 @@ function programmaticAction(name){chooseAction(name,false);}
 function handoffActionDrive(){if(actionForward){actionForward=false;updateInput();}}
 function setTransformTarget(target){
   if(!target&&!freeTractor())return;
-  const endpoint=state.transform===0||state.transform===1;motion.setTransformTarget(target);
+  const resetHeadView=resetHeadViewOnTransform(state);motion.setTransformTarget(target);
   setText(yardNote,'');
-  if(endpoint && state.view==='head')viewPreset('overall',true);resetInput();syncStatus();wake();
+  if(resetHeadView)viewPreset('overall',true);resetInput();syncStatus();wake();
 }
 actionButtons.forEach(b=>b.addEventListener('click',()=>action(b.dataset.action)));
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>userViewPreset(b.dataset.view)));
-transformButton.addEventListener('click',()=>setTransformTarget(state.transformTarget===1?0:1));
+transformButton.addEventListener('click',()=>setTransformTarget(nextTransformTarget(state.transformTarget)));
 document.querySelector('#camBtn').addEventListener('click',()=>viewPreset('overall',true,true));
 function setPaused(value){if(value){resetInput();userView=null;orbitStart=null;suspendExperience();}paused=value;lastTime=performance.now();syncStatus();wake();}
 pauseButton.addEventListener('click',()=>setPaused(!paused));
