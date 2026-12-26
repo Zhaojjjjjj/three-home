@@ -228,6 +228,7 @@ three-home/
 │   ├── subject-bounds.js   主体包围盒选择决策
 │   ├── speed-label.js      速度滑杆读数格式化
 │   ├── coupling-note.js    挂接提示与支腿完成决策
+│   ├── transform-target.js 变形目标与头部视角重置决策
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
