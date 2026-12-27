@@ -50,6 +50,7 @@ import { formatSpeedLabel } from './speed-label.js';
 import { couplingNote,viewOverallAfterCoupling,commitPickupNow,loweringFinished } from './coupling-note.js';
 import { nextTransformTarget,resetHeadViewOnTransform } from './transform-target.js';
 import { nextFollow,applyFollowDelta,initialFollow } from './follow-state.js';
+import { tractorFree,lockedTrailerNote,seekNeedsFreeCheck } from './free-tractor.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -377,8 +378,8 @@ function setPressed(button,value){if(button.getAttribute('aria-pressed')!==Strin
 function toggleRoad(name){if(onRoad()){equipment.switches[name]=!equipment.switches[name];equipment.update(0,true,motion.road);syncStatus();dirty=true;shadowTracker.markDirty();wake();}}
 roadButtons.forEach(button=>button.addEventListener('click',()=>toggleRoad(button.dataset.road)));
 function freeTractor(){
-  if(!freight.attached)return true;
-  setText(yardNote,'货厢已锁定，请停车摘厢后变形');return false;
+  if(tractorFree(freight.attached))return true;
+  setText(yardNote,lockedTrailerNote());return false;
 }
 function toggleFreight(){
   if(!onRoad())return;
@@ -567,7 +568,7 @@ function reset(options={},restarting=false){
   speed.value=String(state.speed);document.querySelector('#speedVal').textContent=formatSpeedLabel(state.speed);
   lastFocus.copy(focus());viewPreset(state.view,true);draw(0);return motion.inspect();
 }
-function seekTransform(progress){resetInput();if(progress===1||freeTractor())motion.seekTransform(progress);draw(0,true);return motion.inspect();}
+function seekTransform(progress){resetInput();if(!seekNeedsFreeCheck(progress)||freeTractor())motion.seekTransform(progress);draw(0,true);return motion.inspect();}
 const benchmarkMode=!yardDemo && new URLSearchParams(location.search).get('benchmark')==='1';
 let benchmarkFrame=null;
 function frame(now){
