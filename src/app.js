@@ -49,6 +49,7 @@ import { isTransforming,subjectBoundsKind } from './subject-bounds.js';
 import { formatSpeedLabel } from './speed-label.js';
 import { couplingNote,viewOverallAfterCoupling,commitPickupNow,loweringFinished } from './coupling-note.js';
 import { nextTransformTarget,resetHeadViewOnTransform } from './transform-target.js';
+import { nextFollow,applyFollowDelta,initialFollow } from './follow-state.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -421,8 +422,8 @@ document.querySelector('#camBtn').addEventListener('click',()=>viewPreset('overa
 function setPaused(value){if(value){resetInput();userView=null;orbitStart=null;suspendExperience();}paused=value;lastTime=performance.now();syncStatus();wake();}
 pauseButton.addEventListener('click',()=>setPaused(!paused));
 followButton.addEventListener('click',()=>{
-  state.follow=!state.follow;
-  if(state.follow){const delta=focus().sub(controls.target);camera.position.add(delta);controls.target.add(delta);lastFocus.copy(focus());cameraTween=null;}
+  state.follow=nextFollow(state.follow);
+  if(applyFollowDelta(state.follow)){const delta=focus().sub(controls.target);camera.position.add(delta);controls.target.add(delta);lastFocus.copy(focus());cameraTween=null;}
   syncStatus();wake();
 });
 speed.addEventListener('input',()=>{state.speed=Number(speed.value);document.querySelector('#speedVal').textContent=formatSpeedLabel(state.speed);wake();});
@@ -489,7 +490,7 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   const progress=state.transform-lastTransform;
   const liftDelta=liftWeight(state.transform)-liftWeight(lastTransform);
   if(drawPoseChanged({progress,focusDistance:currentFocus.distanceTo(lastFocus)}))changed=true;
-  const delta=state.follow?currentFocus.clone().sub(lastFocus):truckCenter.clone().sub(robotCenter).multiplyScalar(progress).addScaledVector(foldingOffset,liftDelta).applyAxisAngle(unitY,root.rotation.y);
+  const delta=applyFollowDelta(state.follow)?currentFocus.clone().sub(lastFocus):truckCenter.clone().sub(robotCenter).multiplyScalar(progress).addScaledVector(foldingOffset,liftDelta).applyAxisAngle(unitY,root.rotation.y);
   eye.add(delta);aim.add(delta);
   if(sideHeadingFollow({autoFrame,follow:state.follow,view:state.view,headingChanged:root.rotation.y!==lastHeading})){
     eye.sub(aim).applyAxisAngle(unitY,root.rotation.y-lastHeading).add(aim);
@@ -562,7 +563,7 @@ function step(dt,override={}){advance(dt,override,true);return motion.inspect();
 function reset(options={},restarting=false){
   inspection.close();if(!restarting)attempts.finish('退出');
   experience.reset();yard.hide();userView=null;orbitStart=null;syncExperience();
-  freight.reset();setText(yardNote,'');motion.reset(options);equipment.reset();state.follow=options.follow??true;state.view=options.view||'overall';cameraTween=null;resetInput();dirty=true;shadowTracker.markDirty();
+  freight.reset();setText(yardNote,'');motion.reset(options);equipment.reset();state.follow=initialFollow(options);state.view=options.view||'overall';cameraTween=null;resetInput();dirty=true;shadowTracker.markDirty();
   speed.value=String(state.speed);document.querySelector('#speedVal').textContent=formatSpeedLabel(state.speed);
   lastFocus.copy(focus());viewPreset(state.view,true);draw(0);return motion.inspect();
 }
