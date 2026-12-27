@@ -52,6 +52,7 @@ import { nextTransformTarget,resetHeadViewOnTransform } from './transform-target
 import { nextFollow,applyFollowDelta,initialFollow } from './follow-state.js';
 import { tractorFree,lockedTrailerNote,seekNeedsFreeCheck } from './free-tractor.js';
 import { buildYardDemoCopy } from './yard-demo-copy.js';
+import { resizeAction } from './resize-reframe.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -299,13 +300,16 @@ function viewPickup(){
   lastFocus.copy(focus());lastTransform=state.transform;wake();
 }
 const resize=new ResizeObserver(()=>{
-  const width=stage.clientWidth,height=stage.clientHeight;if(!width||!height)return;
+  const width=stage.clientWidth,height=stage.clientHeight;
+  const action=resizeAction({width,height,autoFrame,follow:state.follow});
+  if(action==='ignore')return;
   renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();
-  if(autoFrame){
-    const target=state.follow?null:controls.target.clone();
+  if(action==='wake')wake();
+  else{
+    const target=action==='reframe-preserve-target'?controls.target.clone():null;
     viewPreset(state.view,true);
     if(target){camera.position.add(target.clone().sub(controls.target));controls.target.copy(target);controls.update();}
-  }else wake();
+  }
 });resize.observe(stage);
 controls.addEventListener('start',()=>{userView=null;cameraTween=null;autoFrame=false;interacting=true;orbitStart=canObserve()?orbitPose():null;wake();});
 controls.addEventListener('end',()=>{if(orbitStart&&shouldCountObservation({allowed:canObserve(),changed:cameraChanged(orbitStart,orbitPose())}))observation++;orbitStart=null;interacting=false;wake();});
