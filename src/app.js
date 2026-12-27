@@ -51,6 +51,7 @@ import { couplingNote,viewOverallAfterCoupling,commitPickupNow,loweringFinished 
 import { nextTransformTarget,resetHeadViewOnTransform } from './transform-target.js';
 import { nextFollow,applyFollowDelta,initialFollow } from './follow-state.js';
 import { tractorFree,lockedTrailerNote,seekNeedsFreeCheck } from './free-tractor.js';
+import { buildYardDemoCopy } from './yard-demo-copy.js';
 
 const stage=document.querySelector('#stage');
 const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
@@ -617,17 +618,18 @@ const inspection=installInspection({
 });
 if(yardDemo){
   document.body.classList.add('yard-demo');
-  document.title='场内牵引交付演示 · 机库';
-  setText(document.querySelector('.wordmark-en'),'YARD DEMO');
-  document.querySelector('#stage').setAttribute('aria-label','可旋转和缩放的牵引车交付演示');
-  setText(document.querySelector('h1'),jobRoute.name);
-  setText(document.querySelector('.eyebrow'),'交付演示');
-  setText(document.querySelector('.model-name'),jobRoute.tractor.model);
-  setText(document.querySelector('.model-description'),'倒车挂接货厢，驶入交付区。完成驻车和摘厢后，可下载本次停靠记录。');
-  setText(document.querySelector('.header-note'),'场内牵引 / 交付演示');
-  setText(document.querySelector('.experience-bar .section-label'),jobRoute.name+' · 停靠要求');
-  setText(document.querySelector('#jobStartNote'),`四角在线内 · 销位偏差 ≤ ${deliveryLimits.meters} m · 朝向偏差 ≤ ${deliveryLimits.degrees}°。试跑复盘仅保存在当前标签页。`);
-  setText(document.querySelector('#jobExitBtn'),'返回机库');
+  const copy=buildYardDemoCopy({routeName:jobRoute.name,model:jobRoute.tractor.model,limits:deliveryLimits});
+  document.title=copy.title;
+  setText(document.querySelector('.wordmark-en'),copy.wordmark);
+  document.querySelector('#stage').setAttribute('aria-label',copy.stageLabel);
+  setText(document.querySelector('h1'),copy.heading);
+  setText(document.querySelector('.eyebrow'),copy.eyebrow);
+  setText(document.querySelector('.model-name'),copy.modelName);
+  setText(document.querySelector('.model-description'),copy.modelDescription);
+  setText(document.querySelector('.header-note'),copy.headerNote);
+  setText(document.querySelector('.experience-bar .section-label'),copy.experienceLabel);
+  setText(document.querySelector('#jobStartNote'),copy.jobStartNote);
+  setText(document.querySelector('#jobExitBtn'),copy.jobExitLabel);
   startJob();
 }else reset();
 wake();
