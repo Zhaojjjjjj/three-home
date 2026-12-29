@@ -233,6 +233,7 @@ three-home/
 │   ├── free-tractor.js     牵引车自由与锁定提示决策
 │   ├── yard-demo-copy.js   场内交付演示文案构建
 │   ├── resize-reframe.js   尺寸变化重取景决策
+│   ├── glb-model.js        Blender 精模挂铰链跟步态（?model=glb）
 │   ├── inspection.js       关键姿态检查面板
 │   ├── move-pad.js         触控移动垫输入
 │   ├── camera-math.js      相机取景距离与位姿变化判定
