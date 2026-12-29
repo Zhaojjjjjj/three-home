@@ -59,6 +59,8 @@ const yardDemo=new URLSearchParams(location.search).get('demo')==='yard';
 const jobRoute=getScenario(yardDemo ? new URLSearchParams(location.search).get('route') : 'straight');
 const deliveryLimits=jobRoute.limits;
 const captureMode=new URLSearchParams(location.search).get('capture')==='1';
+const glbFlag=new URLSearchParams(location.search).get('model')==='glb';
+let glbModel=null;
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',preserveDrawingBuffer:captureMode});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
@@ -523,6 +525,7 @@ function draw(dt=0,force=false,cameraDt=dt,productionFrame=false){
   key.position.copy(key.target.position).add(keyOffset);
   const tractorFloor=truckCenter.clone().applyAxisAngle(unitY,root.rotation.y).add(root.position);
   bootContacts.update(state.transform);
+  glbModel?.sync(true);
   const contactShadow=contactShadowState(state.transform);
   contact.material.opacity=contactShadow.opacity;
   contact.position.x=THREE.MathUtils.lerp(currentFocus.x,tractorFloor.x,state.transform);
@@ -636,5 +639,11 @@ if(yardDemo){
   setText(document.querySelector('#jobExitBtn'),copy.jobExitLabel);
   startJob();
 }else reset();
+if(glbFlag){
+  import('./glb-model.js').then(({createGlbModel})=>createGlbModel(root,rig,state)).then(model=>{
+    glbModel=model;window.viewer.glbModel=model;model.sync();draw(0,true);wake();
+    console.log('GLB_MODEL',JSON.stringify(model.stats));
+  }).catch(error=>console.error('GLB model failed',error));
+}
 wake();
 environmentReady.then(wake);
