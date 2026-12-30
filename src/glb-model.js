@@ -63,6 +63,9 @@ function groupFor(name) {
 export async function createGlbModel(root, rig, state) {
   const draco = new DRACOLoader();
   draco.setDecoderPath('./vendor/draco/');
+  // JS (asm.js) 解码器已入库，免传 draco_decoder.wasm 二进制；zz 只需上传
+  // GLB 一个文件。将来 GLB 转默认时可去掉此行切回 wasm（下载更小、解码更快）。
+  draco.setDecoderConfig({ type: 'js' });
   const loader = new GLTFLoader();
   loader.setDRACOLoader(draco);
   const gltf = await loader.loadAsync('./assets/optimus-4096-parts.glb');
