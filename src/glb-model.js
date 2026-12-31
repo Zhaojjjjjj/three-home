@@ -86,6 +86,11 @@ function applyMaterialTiers(scene) {
   scene.traverse(o => {
     if (!o.isMesh) return;
     if (replaced.has(o.material)) { o.material = replaced.get(o.material); return; }
+    if (o.material.name === 'EyeGlow') {
+      // 眼窝蓝色发光面加强（建议 06），镜片中心亮点由小光晕 sprite 补。
+      o.material.emissiveIntensity = 2.4;
+      return;
+    }
     const tier = MATERIAL_TIERS[o.material.name];
     if (!tier) return;
     let mat = o.material;
@@ -104,6 +109,32 @@ function applyMaterialTiers(scene) {
     replaced.set(o.material, mat);
     o.material = mat;
   });
+}
+
+// 眼部小光晕（建议 06）：无 bloom 管线，用加色 sprite 把泛光止于眼窝，
+// 中心亮、边缘快速衰减，保留镜片中心亮点感。
+function addEyeHalos(headGroup) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0, 'rgba(220,240,255,0.95)');
+  grad.addColorStop(0.25, 'rgba(120,190,255,0.55)');
+  grad.addColorStop(0.6, 'rgba(60,120,255,0.16)');
+  grad.addColorStop(1, 'rgba(40,90,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+  const texture = new THREE.CanvasTexture(canvas);
+  for (const x of [-0.142, 0.142]) {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: texture, blending: THREE.AdditiveBlending,
+      depthWrite: false, transparent: true, opacity: 0.85,
+    }));
+    sprite.name = 'glb-eye-halo';
+    sprite.position.set(x * S, (7.422 - PIVOT.head[1]) * S, 0.345 * S);
+    sprite.scale.set(0.16, 0.10, 1);
+    headGroup.add(sprite);
+  }
 }
 
 export async function createGlbModel(root, rig, state) {
@@ -180,6 +211,7 @@ export async function createGlbModel(root, rig, state) {
     tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
   }
   root.add(group);
+  addEyeHalos(groups.head);
 
   const j = rig.joints;
   const hipsRest = new THREE.Vector3(0, 1.985, 0);
