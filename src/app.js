@@ -67,7 +67,8 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.domElement.setAttribute('role','img');renderer.domElement.setAttribute('aria-label','可交互三维模型');stage.prepend(renderer.domElement);
 const scene=new THREE.Scene();
-const camera=new THREE.PerspectiveCamera(36,1,.04,100);
+// glb 精模模式窄视角拉远重构图（造型建议 07），旧模型机位不变。
+const camera=new THREE.PerspectiveCamera(glbFlag?30:36,1,.04,100);
 const controls=new OrbitControls(camera,renderer.domElement);
 controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=.7;controls.maxDistance=24;
 controls.maxPolarAngle=Math.PI*.495;controls.enablePan=true;
@@ -82,7 +83,7 @@ const equipment=createRoadEquipment(rig,M);
 const freight=createFreight(scene,M,root,rig.mechanisms.hitch,()=>Math.abs(motion.road.velocity)<=.015,jobRoute.skin,wake);
 const detail=createDetail(scene);let detailedFreight=false;
 const vanContact=contact.clone();vanContact.material=contact.material.clone();vanContact.name='freight-contact-shadow';vanContact.scale.set(.72,3.45,1);vanContact.visible=false;scene.add(vanContact);
-const bootContacts=createBootContacts(scene,contact,[rig.joints.legL,rig.joints.legR]);
+const bootContacts=createBootContacts(scene,contact,[rig.joints.legL,rig.joints.legR],glbFlag);
 const keyOffset=key.position.clone();
 const robotBounds=new THREE.Box3().setFromObject(rig.group,true);
 // The raised roof and open wheel arches extend beyond both endpoint silhouettes.
@@ -271,6 +272,8 @@ function viewPreset(view='overall',immediate=false,worldAligned=false){
   azimuthChange=framing.azimuthChange;tiltChange=framing.tiltChange;
   let target=focus(),distance=framing.distance;
   direction.lerp(truckDirection,state.transform).normalize();
+  // glb 模式默认机位降到腰部附近平视（建议 07），只影响 overall 机器人形态。
+  if(glbFlag&&view==='overall'&&state.transform===0){direction.y=.03;direction.normalize();target.y=1.85;}
   if(view==='head' && state.transform===0){target=rig.joints.head.localToWorld(new THREE.Vector3(0,.19,.03));distance=headViewDistance(state.transform,camera.aspect);}
   if(view==='head' && state.transform===1){target=rig.mechanisms.chests[0].g.getWorldPosition(new THREE.Vector3()).lerp(rig.mechanisms.chests[1].g.getWorldPosition(new THREE.Vector3()),.5);distance=headViewDistance(state.transform,camera.aspect);direction.set(...cabDirection).normalize();}
   if(!worldAligned)direction.applyAxisAngle(unitY,root.rotation.y);
@@ -313,7 +316,11 @@ const resize=new ResizeObserver(()=>{
     if(target){camera.position.add(target.clone().sub(controls.target));controls.target.copy(target);controls.update();}
   }
 });resize.observe(stage);
-controls.addEventListener('start',()=>{userView=null;cameraTween=null;autoFrame=false;interacting=true;orbitStart=canObserve()?orbitPose():null;wake();});
+// 底部操作提示静置 4 秒后淡出，交互时恢复（建议 07）。
+const stageHint=document.querySelector('.stage-hint');let hintTimer=null;
+const armHint=()=>{if(!stageHint)return;stageHint.classList.remove('idle');clearTimeout(hintTimer);hintTimer=setTimeout(()=>stageHint.classList.add('idle'),4000);};
+armHint();
+controls.addEventListener('start',()=>{armHint();userView=null;cameraTween=null;autoFrame=false;interacting=true;orbitStart=canObserve()?orbitPose():null;wake();});
 controls.addEventListener('end',()=>{if(orbitStart&&shouldCountObservation({allowed:canObserve(),changed:cameraChanged(orbitStart,orbitPose())}))observation++;orbitStart=null;interacting=false;wake();});
 controls.addEventListener('change',wake);
 const input={forward:false,back:false,left:false,right:false,brake:false},keys=new Set(),held=new Set();
