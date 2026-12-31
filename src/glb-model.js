@@ -39,6 +39,12 @@ const L1 = (3.90 - 2.42) * S, L2 = (2.42 - 0.52) * S;
 const ANKLE_LIFT = 0.165;
 // 旧站宽脚掌 x=±0.34，模型踝 x=±0.58*S=±0.279，落点横向按此比缩放。
 const STANCE_SCALE = (0.58 * S) / 0.34;
+// 站姿改造（造型建议 02）：双脚外移约半个脚掌宽、脚尖外转 7°、骨盆微沉
+// 让膝盖带一点弯，整块脚底接地。外移量同步作用于步态落点与鞋底接触影，
+// 行走时站宽一致，不只静止姿态好看。
+const STANCE_WIDEN = 0.09;
+const TOE_OUT = 7 * Math.PI / 180;
+const PELVIS_DROP = 0.035;
 
 function groupFor(name) {
   let m = name.match(/^L([01])_(.+)$/);
@@ -151,6 +157,7 @@ export async function createGlbModel(root, rig, state) {
     rig.group.visible = !active;
     if (!active) return;
     groups.pelvis.position.copy(pelvisRest).add(tmpV.copy(j.hips.position).sub(hipsRest));
+    groups.pelvis.position.y -= PELVIS_DROP;
     groups.pelvis.quaternion.copy(j.hips.quaternion);
     groups.torso.quaternion.copy(j.torso.quaternion);
     groups.head.quaternion.copy(j.head.quaternion);
@@ -161,12 +168,17 @@ export async function createGlbModel(root, rig, state) {
     }
     root.updateMatrixWorld(true);
     reachError = 0;
-    for (const { old, rig: legRig } of legs) {
+    const rootQ = root.getWorldQuaternion(new THREE.Quaternion());
+    for (const { side, old, rig: legRig } of legs) {
       old.foot.getWorldPosition(tmpV);
       old.foot.getWorldQuaternion(tmpQ);
+      // 脚尖外转：在 root 局部空间绕 Y 转 TOE_OUT，左右镜像。
+      const yaw = new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 1, 0), (side === 'L' ? -1 : 1) * TOE_OUT);
+      tmpQ.premultiply(rootQ.clone().multiply(yaw).multiply(rootQ.clone().invert()));
       const target = tmpV.clone().add(new THREE.Vector3(0, ANKLE_LIFT, 0).applyQuaternion(tmpQ));
       const local = root.worldToLocal(target.clone());
-      local.x *= STANCE_SCALE;
+      local.x = local.x * STANCE_SCALE + Math.sign(local.x || (side === 'L' ? -1 : 1)) * STANCE_WIDEN;
       target.copy(root.localToWorld(local));
       const pole = old.knee.getWorldPosition(new THREE.Vector3());
       const res = solveLeg(groups.pelvis, legRig, target, pole, tmpQ.clone());
@@ -182,7 +194,7 @@ export async function createGlbModel(root, rig, state) {
       const patch = scene.getObjectByName('sole-contact-' + side);
       if (!patch || !patch.visible) continue;
       const local = rootNode.worldToLocal(patch.position.clone());
-      local.x *= STANCE_SCALE;
+      local.x = local.x * STANCE_SCALE + Math.sign(local.x || (side === 'L' ? -1 : 1)) * STANCE_WIDEN;
       patch.position.copy(rootNode.localToWorld(local));
       patch.position.y = 0.004;
     }
