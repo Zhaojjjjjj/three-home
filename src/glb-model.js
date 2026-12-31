@@ -66,6 +66,46 @@ function groupFor(name) {
   return 'head'; // neck, throat, face*, brow*, eye*, mouth*, chin, cheek*, jaw*, helmet*, ear*, antenna*, side_fin*, crest*, nose
 }
 
+// 材质四分（造型建议材质表）：按 GLB 材质名覆盖参数，拉开车漆/拉丝铝/
+// 深色钢/橡胶的反射层次。烘焙 roughness/metalness 图集是双材质共用一张，
+// 因子乘贴图达不到目标区间，故四分材质摘掉这两张贴图用定值，磨损细节
+// 仍在 basecolor 里。车漆转 MeshPhysicalMaterial 保留清漆感。
+const MATERIAL_TIERS = {
+  Paint_Red:    { roughness: 0.29, metallic: 0, env: 1.0,  clearcoat: true },
+  Paint_Blue:   { roughness: 0.29, metallic: 0, env: 1.0,  clearcoat: true },
+  Paint_Silver: { roughness: 0.32, metallic: 0, env: 1.0,  clearcoat: true },
+  Chrome:       { roughness: 0.42, metallic: 1, env: 1.15 }, // 拉丝铝筒
+  Steel:        { roughness: 0.50, metallic: 1, env: 0.9 },  // 深色钢
+  Gunmetal:     { roughness: 0.52, metallic: 1, env: 0.9 },
+  InnerFrame:   { roughness: 0.55, metallic: 1, env: 0.85 },
+  BrassDark:    { roughness: 0.50, metallic: 1, env: 0.9 },
+  Rubber:       { roughness: 0.76, metallic: 0, env: 0.55 }, // 轮胎橡胶
+};
+function applyMaterialTiers(scene) {
+  const replaced = new Map();
+  scene.traverse(o => {
+    if (!o.isMesh) return;
+    if (replaced.has(o.material)) { o.material = replaced.get(o.material); return; }
+    const tier = MATERIAL_TIERS[o.material.name];
+    if (!tier) return;
+    let mat = o.material;
+    if (tier.clearcoat) {
+      mat = new THREE.MeshPhysicalMaterial();
+      mat.copy(o.material);
+      mat.clearcoat = 0.55;
+      mat.clearcoatRoughness = 0.28;
+    }
+    mat.roughness = tier.roughness;
+    mat.metalness = tier.metallic;
+    mat.roughnessMap = null;
+    mat.metalnessMap = null;
+    mat.envMapIntensity = tier.env;
+    mat.needsUpdate = true;
+    replaced.set(o.material, mat);
+    o.material = mat;
+  });
+}
+
 export async function createGlbModel(root, rig, state) {
   const draco = new DRACOLoader();
   draco.setDecoderPath('./vendor/draco/');
@@ -75,6 +115,7 @@ export async function createGlbModel(root, rig, state) {
   const loader = new GLTFLoader();
   loader.setDRACOLoader(draco);
   const gltf = await loader.loadAsync('./assets/optimus-4096-parts.glb');
+  applyMaterialTiers(gltf.scene);
 
   const groups = {};
   const mk = (name, parent, pos) => {
