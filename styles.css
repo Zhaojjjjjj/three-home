@@ -133,3 +133,7 @@ body{grid-template-rows:76px minmax(min-content,1fr) auto}main{grid-template-row
 
 /* First load: controls are inert until the module is ready (fallback.js). */
 body.booting .console-deck,body.booting .sidebar,body.booting #experience,body.booting .road-panel{opacity:.55}
+
+/* Stage hint fades out when idle (visual suggestion 07). */
+.stage-hint{transition:opacity .8s ease}
+.stage-hint.idle{opacity:.18}
