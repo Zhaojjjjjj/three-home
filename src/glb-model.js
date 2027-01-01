@@ -86,6 +86,14 @@ function applyMaterialTiers(scene) {
   scene.traverse(o => {
     if (!o.isMesh) return;
     if (replaced.has(o.material)) { o.material = replaced.get(o.material); return; }
+    if (o.material.name === 'GlassSmoke') {
+      // 风挡环境反射增强（建议 05）：降粗糙度、提环境反射强度，
+      // 倒影随视角移动；金属度下调避免反射发灰。
+      o.material.roughness = 0.10;
+      o.material.metalness = 0.2;
+      o.material.envMapIntensity = 1.8;
+      return;
+    }
     if (o.material.name === 'EyeGlow') {
       // 眼窝蓝色发光面加强（建议 06），镜片中心亮点由小光晕 sprite 补。
       o.material.emissiveIntensity = 2.4;
