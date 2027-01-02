@@ -240,7 +240,7 @@ three-home/
 │   ├── device-benchmark.js 真机帧率基准（?benchmark=1）
 │   └── fallback.js         加载失败／超时时的备用影片降级
 ├── vendor/                 本地 Three.js 与 addons
-├── assets/                 环境数据与来源说明
+├── assets/                 环境数据、GLB 精模与来源说明
 ├── tests/                  机械合同、交互、视觉与录制工具
 ├── docs/                   历史证据、录像、测量及设计记录
 ├── blender/                独立 Blender 建模探索
@@ -250,7 +250,7 @@ three-home/
 └── requirements-dev.txt    Python 验收工具依赖
 ```
 
-网页主体由 JavaScript 生成，不依赖 Blender，也没有接入 `.blend`／GLB 的导出加载流程。
+默认页面由 JavaScript 程序化生成，不依赖 Blender。Blender 精模以部件版 GLB（`assets/optimus-4096-parts.glb`）接入：访问 `?model=glb` 时由 `src/glb-model.js` 加载并挂铰链跟步态，仅支持机器人形态；变形与货运演示仍走程序化模型，`.blend` 源文件不进网页。
 
 ## 开发与测试
 
